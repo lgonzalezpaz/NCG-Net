@@ -43,6 +43,11 @@
   ],
   "related_identifiers": [
     {
+      "identifier": "https://github.com/lgonzalezpaz/NCG-Net",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
       "identifier": "10.48324/dandi.000020/0.210913.1639",
       "relation": "references",
       "scheme": "doi"

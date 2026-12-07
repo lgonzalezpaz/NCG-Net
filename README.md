@@ -3,10 +3,10 @@
 **Authors:** Ysaías J. Alvarado, Arlene Cardozo-Urdaneta, Carla Lossada, Ariana Delgado, Máximo Quintero, and Lenin González-Paz\* (CBM-IVIC, Maracaibo, Venezuela; `lgonzalezpaz@gmail.com`)
 
 [![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io)
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/<OWNER>/<REPO>/blob/main/NCG_Net_Explorer.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/lgonzalezpaz/NCG-Net/blob/main/NCG_Net_Explorer.ipynb)
 ![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
 
-> **1-Click Reviewer Launch Note:** Replace `<OWNER>/<REPO>` in the Google Colab badge link above (and in `NCG_Net_Explorer.ipynb`) after pushing this folder to GitHub, and deploy `streamlit_app.py` for free on [Streamlit Community Cloud](https://share.streamlit.io) (main file path: `streamlit_app.py`) to provide a live zero-install web URL.
+> **1-Click Reviewer Launch Note:** Repository live at [github.com/lgonzalezpaz/NCG-Net](https://github.com/lgonzalezpaz/NCG-Net). Click the **Open in Colab** badge above to run `NCG_Net_Explorer.ipynb` directly in Google Colab, or deploy `streamlit_app.py` on [Streamlit Community Cloud](https://share.streamlit.io) (Repository: `lgonzalezpaz/NCG-Net`, Branch: `main`, Main file path: `streamlit_app.py`) for a live zero-install web URL.
 
 > **User Documentation:** Read the full **[English User & Reviewer Manual](docs/USER_MANUAL_EN.md)** for a complete walkthrough of the 3-layer engine, interpretation of every metric (`Delta_theta`, `alpha_MAP`, `g_post`, `1/f chi`, RMSE vs. NeuronAI), worked OpenNeuro `.edf` examples, and how to derive hypothetical modulations from real EEGs.
 
