@@ -1,0 +1,76 @@
+{
+  "title": "NCG-Net: Multiscale prediction of neuronal physiology from single-cell perturbations",
+  "version": "1.1.0-phase2",
+  "upload_type": "software",
+  "license": "Apache-2.0",
+  "publication_date": "2026-12-06",
+  "creators": [
+    {
+      "name": "Alvarado, Ysaías J.",
+      "affiliation": "Centro de Biomedicina Molecular “Dr. Humberto Fernández Morán”, Instituto Venezolano de Investigaciones Científicas (IVIC), Maracaibo, Venezuela"
+    },
+    {
+      "name": "Cardozo-Urdaneta, Arlene",
+      "affiliation": "Centro de Biomedicina Molecular “Dr. Humberto Fernández Morán”, IVIC, Maracaibo, Venezuela"
+    },
+    {
+      "name": "Lossada, Carla",
+      "affiliation": "Centro de Biomedicina Molecular “Dr. Humberto Fernández Morán”, IVIC, Maracaibo, Venezuela"
+    },
+    {
+      "name": "Delgado, Ariana",
+      "affiliation": "Centro de Biomedicina Molecular “Dr. Humberto Fernández Morán”, IVIC, Maracaibo, Venezuela"
+    },
+    {
+      "name": "Quintero, Máximo",
+      "affiliation": "Servicio Autónomo Hospital Universitario de Maracaibo (SAHUM) & Facultad de Medicina, Universidad del Zulia, Maracaibo, Venezuela"
+    },
+    {
+      "name": "González-Paz, Lenin",
+      "affiliation": "Centro de Biomedicina Molecular “Dr. Humberto Fernández Morán”, IVIC, Maracaibo, Venezuela"
+    }
+  ],
+  "description": "Independent Apache 2.0 multiscale framework coupling open-weight CellGemma (google/cellgemma-e4b) with NeuronAI (v3.0), an advanced in-house conductance-based single-cell and 17-column Wendling cortical EEG simulator extending the published Neuron ASD platform (DOI: 10.1007/s12021-026-09839-5), validated across Allen Institute Patch-seq cohorts (DANDI:000020, DANDI:000636, Berg et al.) and OpenNeuro human EEG cohorts (ds005620, ds005779). Includes a zero-cost interactive reviewer suite (Streamlit dashboard streamlit_app.py, one-click Google Colab notebook NCG_Net_Explorer.ipynb, and NeuronAI-style guided desktop explorer ncgnet_app/ + Launch_NCG_Net.bat, English default with Spanish toggle), six CC0 OpenNeuro .edf test EEG recordings, and manual EEG upload support (.edf, .bdf, BrainVision .zip/.vhdr, .set, .csv, .npz) with one-click .DOCX/.CSV/.JSON/300-DPI .PNG reporting.",
+  "keywords": [
+    "single-cell foundation models",
+    "computational neuroscience",
+    "Patch-seq",
+    "CellGemma",
+    "NeuronAI",
+    "Hodgkin-Huxley",
+    "TMS-EEG",
+    "Bayesian inversion"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.48324/dandi.000020/0.210913.1639",
+      "relation": "references",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.48324/dandi.000636/0.241120.0510",
+      "relation": "references",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.1038/s41586-021-03813-8",
+      "relation": "references",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.18112/openneuro.ds005620.v1.0.0",
+      "relation": "references",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.18112/openneuro.ds005779.v1.0.1",
+      "relation": "references",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.1007/s12021-026-09839-5",
+      "relation": "isDerivedFrom",
+      "scheme": "doi"
+    }
+  ]
+}

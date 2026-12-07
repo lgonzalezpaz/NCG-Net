@@ -1,0 +1,51 @@
+cff-version: 1.2.0
+message: "If you use NCG-Net in your research, please cite this software and the underlying CellGemma, Allen Institute Patch-seq, and OpenNeuro EEG resources."
+title: "NCG-Net: Multiscale prediction of neuronal physiology from single-cell perturbations"
+version: "1.1.0-phase2"
+date-released: "2026-12-06"
+license: Apache-2.0
+authors:
+  - family-names: "Alvarado"
+    given-names: "Ysaías J."
+  - family-names: "Cardozo-Urdaneta"
+    given-names: "Arlene"
+  - family-names: "Lossada"
+    given-names: "Carla"
+  - family-names: "Delgado"
+    given-names: "Ariana"
+  - family-names: "Quintero"
+    given-names: "Máximo"
+  - family-names: "González-Paz"
+    given-names: "Lenin"
+    email: "lgonzalezpaz@gmail.com"
+references:
+  - type: software
+    title: "CellGemma E4B (google/cellgemma-e4b)"
+    authors:
+      - name: "Google DeepMind"
+    url: "https://huggingface.co/google/cellgemma-e4b"
+    license: Apache-2.0
+  - type: article
+    title: "Neuron ASD: an open platform for hypothesis-generating, in-silico exploration of receptor agonist/inhibitor modulations relative to a typically-developing EEG reference in autism"
+    journal: "Neuroinformatics"
+    year: 2026
+    doi: "10.1007/s12021-026-09839-5"
+    authors:
+      - family-names: "Alvarado"
+        given-names: "Ysaías J."
+      - family-names: "Quintero"
+        given-names: "Máximo"
+      - family-names: "Cardozo-Urdaneta"
+        given-names: "Arlene"
+      - family-names: "Lossada"
+        given-names: "Carla"
+      - family-names: "Marrero-Ponce"
+        given-names: "Yovani"
+      - family-names: "Martinez-Rios"
+        given-names: "Félix"
+      - family-names: "Pérez-Castillo"
+        given-names: "Yunierkis"
+      - family-names: "Delgado"
+        given-names: "Ariana"
+      - family-names: "González-Paz"
+        given-names: "Lenin"

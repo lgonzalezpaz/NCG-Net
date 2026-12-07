@@ -1,0 +1,13 @@
+NCG-Net (Neural-Cellular-Genomic Network)
+Copyright 2026 Ysaías J. Alvarado, Arlene Cardozo-Urdaneta, Carla Lossada,
+Ariana Delgado, Máximo Quintero, and Lenin González-Paz (CBM-IVIC).
+
+This project is an independent academic software framework designed to interface
+with the open-weight CellGemma E4B model (`google/cellgemma-e4b`), developed by
+Google DeepMind and released under the Apache License, Version 2.0
+(https://huggingface.co/google/cellgemma-e4b).
+
+NCG-Net is not affiliated with, sponsored by, or endorsed by Google DeepMind.
+All original biophysical simulation code, molecular-to-biophysical bridge
+decoders, NeuronAI adapters, ablation benchmarks, and statistical validation
+pipelines are original works of the NCG-Net authors.

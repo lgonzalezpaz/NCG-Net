@@ -1,0 +1,10 @@
+﻿# Core cross-platform dependencies for NCG-Net Interactive Dashboard (Streamlit Cloud / Colab / Local)
+numpy>=1.26
+scipy>=1.11
+pandas>=2.1
+matplotlib>=3.8
+pillow>=10.0
+scikit-learn>=1.5
+streamlit>=1.38
+python-docx>=1.1
+pytest>=8.0
