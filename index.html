@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NCG-Net v1.1.0 Offline — Multiscale EEG &amp; Biophysics Explorer</title>
+  <link rel="icon" href="/static/ncgnet.ico">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">NG</div>
+      <div>
+        <h1 data-i18n="app_title">NCG-Net v1.1.0 Offline</h1>
+        <small data-i18n="app_sub">CellGemma E4B (Apache 2.0) · NeuronAI (v3.0) · Bayesian Human EEG Inversion</small>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="pill-engine" class="pill">Engine: loading...</span>
+      <span id="pill-case" class="pill">Active case: initializing...</span>
+      <a href="/static/Manual_NCG_Net.html" target="_blank" class="btn btn-secondary" data-i18n="btn_manual">📖 User Guide</a>
+      <button id="btn-lang" class="btn btn-secondary" title="Switch language / Cambiar idioma">🌐 Español</button>
+    </div>
+  </header>
+
+  <div class="disclaimer-bar">
+    <span data-i18n="disclaimer_text">
+      Quantitative biophysical hypothesis generator for computational neuroscience research and peer review (not clinical diagnostics or treatment guidance). Independent of Google DeepMind.
+    </span>
+    <span class="badge info" data-i18n="offline_badge">100% Local Offline · Open Weights + Biophysics</span>
+  </div>
+
+  <nav class="stepper" id="stepper">
+    <button class="step-btn active" data-step="1">
+      <b data-i18n="step1_t">1. Choose or Upload EEG</b>
+      <span data-i18n="step1_s">Real CC0 samples or custom file</span>
+    </button>
+    <button class="step-btn" data-step="2">
+      <b data-i18n="step2_t">2. Bayesian Inversion</b>
+      <span data-i18n="step2_s">NCG-Net vs. NeuronAI &amp; E/I gains</span>
+    </button>
+    <button class="step-btn" data-step="3">
+      <b data-i18n="step3_t">3. Single-Cell HH+Ca²⁺ Lab</b>
+      <span data-i18n="step3_s">Intracellular trace &amp; ipfx traits</span>
+    </button>
+    <button class="step-btn" data-step="4">
+      <b data-i18n="step4_t">4. Phase 2 Audit &amp; Figures</b>
+      <span data-i18n="step4_s">Empirical tables &amp; 300-DPI plates</span>
+    </button>
+    <button class="step-btn" data-step="5">
+      <b data-i18n="step5_t">5. Export Report</b>
+      <span data-i18n="step5_s">Save .DOCX, .CSV, .JSON &amp; .PNG</span>
+    </button>
+  </nav>
+
+  <main class="container">
+    <div id="progress-box" class="progress-box">
+      <div class="row" style="justify-content:space-between;">
+        <b id="progress-msg">Processing...</b>
+        <span class="badge info">NCG-Net v1.1.0</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill"></div></div>
+    </div>
+
+    <div id="error-box" class="alert danger" style="display:none; margin-bottom:14px;"></div>
+
+    <!-- ==================== STEP 1 ==================== -->
+    <section class="step-panel active" id="step-1">
+      <div class="grid-2">
+        <div class="card">
+          <h2>
+            <span data-i18n="card_bundled_h">🧠 Quick Start: Real OpenNeuro (CC0) Recordings</span>
+            <span id="badge-6eeg" class="badge ok">6 Real EEGs</span>
+          </h2>
+          <p class="muted" style="margin-bottom:12px;" data-i18n="card_bundled_p">
+            Test immediately with any of the 6 real human EEG recordings (.edf, 19 channels, 250 Hz) exported from empirical validation benchmarks (Propofol+TMS and rTMS 110–120% RMT).
+          </p>
+          <label class="field">
+            <span data-i18n="lbl_sample_pick">Select an included CC0 recording:</span>
+            <select id="bundled-select"></select>
+          </label>
+          <div id="bundled-meta" class="alert info" style="margin-bottom:12px;">Loading recording catalog...</div>
+          <label class="row" style="margin-bottom:14px; font-size:0.86rem; cursor:pointer;">
+            <input type="checkbox" id="chk-paired-base" checked>
+            <span data-i18n="lbl_paired_base">Compare against same-subject resting baseline</span>
+          </label>
+          <button id="btn-run-bundled" class="btn btn-sim btn-lg" data-i18n="btn_run_bundled">
+            ⚡ Analyze Selected Real EEG (Go to Step 2)
+          </button>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span data-i18n="card_custom_h">📂 Load Custom EEG File from Your Computer</span>
+            <span class="badge info">.edf .bdf .zip .set .csv .npz</span>
+          </h2>
+          <p class="muted" style="margin-bottom:12px;" data-i18n="card_custom_p">
+            Load your own EEG from Windows or browser. Supports European Data Format (.edf/.bdf), BrainVision (.zip/.vhdr), EEGLAB (.set), and numeric tables (.csv/.tsv/.npz).
+          </p>
+
+          <div class="row" style="margin-bottom:8px;">
+            <button id="btn-browse-pc" class="btn btn-primary" data-i18n="btn_browse_pc">📂 Browse EEG from PC</button>
+            <label class="btn btn-secondary" style="cursor:pointer;">
+              <span data-i18n="btn_upload_browser">⬆️ Upload via browser</span>
+              <input id="file-target-input" type="file" accept=".edf,.bdf,.zip,.vhdr,.set,.csv,.tsv,.txt,.npz,.npy" style="display:none;">
+            </label>
+            <button id="btn-clear-target" class="btn btn-secondary" data-i18n="btn_clear">Clear</button>
+          </div>
+          <div id="custom-target-status" class="alert info" style="margin-bottom:12px;" data-i18n="no_target_yet">
+            No custom target EEG file selected yet.
+          </div>
+
+          <div class="row" style="margin-bottom:8px;">
+            <button id="btn-browse-base-pc" class="btn btn-secondary" data-i18n="btn_browse_base">📂 Optional Baseline (PC)</button>
+            <label class="btn btn-secondary" style="cursor:pointer;">
+              <span data-i18n="btn_upload_base">⬆️ Baseline</span>
+              <input id="file-base-input" type="file" accept=".edf,.bdf,.zip,.vhdr,.set,.csv,.tsv,.txt,.npz,.npy" style="display:none;">
+            </label>
+            <button id="btn-clear-base" class="btn btn-secondary" data-i18n="btn_clear_base">Clear Baseline</button>
+          </div>
+          <div id="custom-base-status" class="muted" style="margin-bottom:12px;" data-i18n="no_base_yet">
+            Optional: no paired baseline (automatic 1/f level alignment).
+          </div>
+
+          <div class="grid-2" style="gap:10px; margin-bottom:10px;">
+            <label class="field">
+              <span data-i18n="lbl_notch">Mains Line Notch Filter:</span>
+              <select id="sel-notch">
+                <option value="50">50 Hz (Europe / Asia)</option>
+                <option value="60">60 Hz (Americas)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="lbl_fs_fb">Fallback Fs (Hz, headerless CSV/NPY only):</span>
+              <input id="inp-fs-fb" type="number" value="250" min="50" max="5000" step="50">
+            </label>
+          </div>
+
+          <button id="btn-run-custom" class="btn btn-primary btn-lg" data-i18n="btn_run_custom">
+            ⚡ Analyze My Custom EEG (Go to Step 2)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2 ==================== -->
+    <section class="step-panel" id="step-2">
+      <div class="card">
+        <h2>
+          <span data-i18n="card_proto_h">🧬 Molecular / rTMS Prior (CellGemma E4B) &amp; Bayesian Inversion</span>
+          <div class="row">
+            <button id="btn-send-step3" class="btn btn-primary" data-i18n="btn_send_step3">🔬 Send EEG Profile → Step 3</button>
+            <button id="btn-go-step5-top" class="btn btn-sim" data-i18n="btn_go_step5">📄 Go to Step 5: Export Report</button>
+          </div>
+        </h2>
+        <div class="grid-2" style="align-items:end;">
+          <label class="field">
+            <span data-i18n="lbl_proto">Transcriptomic / rTMS Prior:</span>
+            <select id="sel-protocol"></select>
+          </label>
+          <div>
+            <div class="slider-row">
+              <label for="rng-rmt" data-i18n="lbl_rmt">Stimulation Intensity (% RMT):</label>
+              <input id="rng-rmt" type="range" min="80" max="120" step="5" value="100">
+              <span id="lbl-rmt-val" class="val">100%</span>
+            </div>
+            <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+              <label class="row" style="font-size:0.84rem; cursor:pointer;">
+                <input type="checkbox" id="chk-mcmc">
+                <span data-i18n="lbl_mcmc">Run Bayesian MCMC (95% Credible Intervals)</span>
+              </label>
+              <button id="btn-rerun-proto" class="btn btn-primary" data-i18n="btn_rerun_proto">🔄 Recompute Model</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-title" data-i18n="kpi_ncg">NCG-Net Spectral RMSE</div>
+          <div id="kpi-rmse-ncg" class="kpi-val">--</div>
+          <div id="kpi-rmse-ncg-sub" class="kpi-sub">--</div>
+        </div>
+        <div class="kpi-card" style="border-top-color:#eb6834;">
+          <div class="kpi-title" data-i18n="kpi_nai">NeuronAI Only RMSE</div>
+          <div id="kpi-rmse-nai" class="kpi-val">--</div>
+          <div id="kpi-rmse-nai-sub" class="kpi-sub">--</div>
+        </div>
+        <div class="kpi-card" style="border-top-color:#1baf7a;">
+          <div class="kpi-title" data-i18n="kpi_valid">Biophysical Bounds</div>
+          <div id="kpi-valid" class="kpi-val">--</div>
+          <div id="kpi-valid-sub" class="kpi-sub">--</div>
+        </div>
+        <div class="kpi-card" style="border-top-color:#142841;">
+          <div class="kpi-title" data-i18n="kpi_exp">1/f Aperiodic Exponent χ</div>
+          <div id="kpi-exp" class="kpi-val">--</div>
+          <div id="kpi-exp-sub" class="kpi-sub">--</div>
+        </div>
+        <div class="kpi-card" id="kpi-card-ei" style="border-top-color:#1baf7a;">
+          <div class="kpi-title" data-i18n="kpi_ei">Inferred E/I &amp; Spectral Profile</div>
+          <div id="kpi-ei-val" class="kpi-val">--</div>
+          <div id="kpi-ei-sub" class="kpi-sub">--</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="card_fig_h">📊 Spectral Fit, Welch PSD &amp; Inferred Synaptic Gains</h2>
+        <img id="img-eeg-fig" class="plot-img" alt="NCG-Net EEG Diagnostic Figure">
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="card_tbl_h">🧪 Post-Modulation Synaptic Gains by Receptor Family</h2>
+        <div class="tbl-wrap">
+          <table class="data-tbl" id="tbl-receptors"></table>
+        </div>
+      </div>
+
+      <div class="card" id="card-electrodes">
+        <h2 data-i18n="card_elec_h">🎯 Exploratory Candidate Target Electrodes (Scalp Hotspot Map)</h2>
+        <p id="elec-note" class="muted" style="margin-bottom:8px;">--</p>
+        <div class="tbl-wrap">
+          <table class="data-tbl" id="tbl-electrodes"></table>
+        </div>
+      </div>
+
+      <div class="card" id="card-pharma-top10" style="border-left:4px solid #1baf7a;">
+        <h2>
+          <span data-i18n="card_pharma_h">🧬 CellGemma-Guided Neuromodulation &amp; Top-10 Pharmacological Hypotheses (Research Only)</span>
+          <button id="btn-export-top10-csv" class="btn btn-secondary" data-i18n="btn_export_top10">⬇️ Export Top 10 (.CSV)</button>
+        </h2>
+        <div id="pharma-disclaimer" class="alert warn" style="margin-top:4px; margin-bottom:10px;">--</div>
+        <div id="pharma-balanced-alert" class="alert info" style="display:none; margin-top:0; margin-bottom:10px;">--</div>
+
+        <div class="kpi-grid-3" id="pharma-kpi-grid">
+          <div class="kpi-card" style="border-top-color:#eb6834;">
+            <div class="kpi-title" data-i18n="pharma_kpi_single">Best Single-Target (k=1)</div>
+            <div id="pharma-single-name" class="kpi-val" style="font-size:1.05rem;">--</div>
+            <div id="pharma-single-val" class="kpi-val" style="font-size:1.32rem;">--</div>
+            <div id="pharma-single-sub" class="kpi-sub">--</div>
+          </div>
+          <div class="kpi-card" style="border-top-color:#1baf7a;">
+            <div class="kpi-title" data-i18n="pharma_kpi_combo">Best Multi-Target Combination (k≤3)</div>
+            <div id="pharma-combo-name" class="kpi-val" style="font-size:1.05rem;">--</div>
+            <div id="pharma-combo-val" class="kpi-val" style="font-size:1.32rem;">--</div>
+            <div id="pharma-combo-sub" class="kpi-sub">--</div>
+          </div>
+          <div class="kpi-card" style="border-top-color:#64748b;">
+            <div class="kpi-title" data-i18n="pharma_kpi_rand">Matched Random Control</div>
+            <div id="pharma-rand-name" class="kpi-val" style="font-size:1.02rem;">--</div>
+            <div id="pharma-rand-val" class="kpi-val" style="font-size:1.32rem;">--</div>
+            <div id="pharma-rand-sub" class="kpi-sub">--</div>
+          </div>
+        </div>
+
+        <div id="pharma-combo-alert" class="alert info" style="margin-top:4px; margin-bottom:12px;">--</div>
+        <img id="img-pharma-fig" class="plot-img" alt="Top 10 Candidates and AI vs Matched Random Control">
+
+        <h3 style="margin-top:16px; margin-bottom:6px; font-size:0.96rem; color:#142841;" data-i18n="pharma_tbl_h">
+          📋 Top 10 Combinations, Manual Equivalents &amp; Pharmacological Hypotheses
+        </h3>
+        <div class="tbl-wrap" style="max-height:420px; overflow-y:auto;">
+          <table class="data-tbl" id="tbl-pharma-top10"></table>
+        </div>
+        <p id="pharma-cluster-note" class="muted" style="margin-top:8px; font-size:0.81rem;">--</p>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3 ==================== -->
+    <section class="step-panel" id="step-3">
+      <div class="card" id="hh-link-card" style="border-left:4px solid #1d4e89;">
+        <h2>
+          <span id="hh-link-title" data-i18n="hh_link_h">🔗 Step 2 → Step 3 Mechanistic Link (EEG Gains → Single-Cell Excitability)</span>
+          <div class="row">
+            <button id="btn-hh-from-step2" class="btn btn-primary" data-i18n="btn_hh_from_step2">⬇️ Load Active EEG Profile</button>
+            <button id="btn-hh-counter" class="btn btn-sim" data-i18n="btn_hh_counter">⚡ Test Counter-Modulation</button>
+            <button id="btn-hh-reset" class="btn btn-secondary" data-i18n="btn_hh_reset">↺ Reset Basal (1.00×)</button>
+          </div>
+        </h2>
+        <p id="hh-link-text" class="muted" style="margin-bottom:4px;">--</p>
+        <p id="hh-link-next" style="font-size:0.84rem; font-weight:600; color:#142841; margin:0;">--</p>
+      </div>
+
+      <div class="kpi-grid" id="hh-kpi-grid">
+        <div class="kpi-card" id="hh-card-align" style="border-top-color:#1baf7a;">
+          <div class="kpi-title" data-i18n="hh_kpi_align_t">Homeostatic Alignment (vs. Basal)</div>
+          <div id="hh-kpi-align" class="kpi-val">--</div>
+          <div id="hh-kpi-align-sub" class="kpi-sub">--</div>
+        </div>
+        <div class="kpi-card" id="hh-card-benefit" style="border-top-color:#1d4e89;">
+          <div class="kpi-title" data-i18n="hh_kpi_ben_t">Net Modulation Benefit (vs. EEG)</div>
+          <div id="hh-kpi-benefit" class="kpi-val">--</div>
+          <div id="hh-kpi-benefit-sub" class="kpi-sub">--</div>
+        </div>
+        <div class="kpi-card" style="border-top-color:#142841;">
+          <div class="kpi-title" data-i18n="hh_kpi_sp_t">Spike Restoration (APs)</div>
+          <div id="hh-kpi-spikes" class="kpi-val">--</div>
+          <div id="hh-kpi-spikes-sub" class="kpi-sub">--</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2 data-i18n="card_hh_ctrl">🔬 Biophysical Hodgkin–Huxley + Ca²⁺ / AHP Parameters</h2>
+          <label class="field">
+            <span data-i18n="lbl_arch">Cortical Neuronal Subclass:</span>
+            <select id="sel-archetype"></select>
+          </label>
+          <div class="slider-row">
+            <label for="rng-iinj">I_inj (pA):</label>
+            <input id="rng-iinj" type="range" min="40" max="240" step="10" value="120">
+            <span id="val-iinj" class="val">120 pA</span>
+          </div>
+          <div class="slider-row">
+            <label for="rng-gna">g_Na (SCN1A/2A) fold:</label>
+            <input id="rng-gna" type="range" min="0.3" max="2.2" step="0.05" value="1.0">
+            <span id="val-gna" class="val">1.00×</span>
+          </div>
+          <div class="slider-row">
+            <label for="rng-gkd">g_Kd (KCNC1/2) fold:</label>
+            <input id="rng-gkd" type="range" min="0.3" max="2.4" step="0.05" value="1.0">
+            <span id="val-gkd" class="val">1.00×</span>
+          </div>
+          <div class="slider-row">
+            <label for="rng-gm">g_M (KCNQ2/3) fold:</label>
+            <input id="rng-gm" type="range" min="0.1" max="2.6" step="0.05" value="1.0">
+            <span id="val-gm" class="val">1.00×</span>
+          </div>
+          <div class="slider-row">
+            <label for="rng-gh">g_h (HCN1/2) fold:</label>
+            <input id="rng-gh" type="range" min="0.2" max="2.6" step="0.05" value="1.0">
+            <span id="val-gh" class="val">1.00×</span>
+          </div>
+          <div class="slider-row">
+            <label for="rng-gca">g_Ca (CACNA1A) fold:</label>
+            <input id="rng-gca" type="range" min="0.2" max="2.2" step="0.05" value="1.0">
+            <span id="val-gca" class="val">1.00×</span>
+          </div>
+          <button id="btn-sim-hh" class="btn btn-primary btn-lg" style="margin-top:8px;" data-i18n="btn_sim_hh">
+            🔬 Simulate Membrane Potential
+          </button>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="card_hh_plot">⚡ Simulated Intracellular Trace &amp; ipfx Electrophysiological Traits</h2>
+          <img id="img-hh-fig" class="plot-img" alt="Hodgkin-Huxley Trace">
+          <div class="grid-2" style="margin-top:12px; gap:10px;">
+            <div class="tbl-wrap"><table class="data-tbl" id="tbl-hh-traits"></table></div>
+            <div class="tbl-wrap"><table class="data-tbl" id="tbl-hh-cond"></table></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="card-stim-guide" style="border-left:4px solid #d97706;">
+        <h2 data-i18n="card_stim_h">🧭 Literature-Grounded Experimental Stimulation Reference (Research Only)</h2>
+        <div id="stim-guide-scope" class="alert" style="background:#fffbeb; border:1px solid #f59e0b; color:#78350f; margin-bottom:8px; font-size:0.84rem;">--</div>
+        <p id="stim-guide-meta" style="font-size:0.86rem; font-weight:600; color:#142841; margin-bottom:8px;">--</p>
+        <div class="tbl-wrap">
+          <table class="data-tbl" id="tbl-stim-guide"></table>
+        </div>
+        <p id="stim-guide-loop" class="muted" style="margin-top:8px; font-size:0.82rem;">--</p>
+      </div>
+
+      <details class="glossary-box" id="hh-glossary">
+        <summary data-i18n="hh_glossary_h">📖 Glossary: HH+Ca²⁺ Parameters, ipfx Traits &amp; Counter-Modulation (Click to Expand)</summary>
+        <div id="hh-glossary-body" style="padding:10px 14px 14px;"></div>
+      </details>
+    </section>
+
+    <!-- ==================== STEP 4 ==================== -->
+    <section class="step-panel" id="step-4">
+      <div class="card">
+        <h2 data-i18n="card_audit_tbl">📋 Empirical Phase 2 Audit &amp; CellGemma Neural Safety Filter</h2>
+        <label class="field" style="max-width:520px;">
+          <span data-i18n="lbl_audit_pick">Select empirical benchmark table:</span>
+          <select id="sel-audit-table">
+            <option value="audit_phase1_vs_phase2">Phase 1 vs. Phase 2 Audit (audit_phase1_vs_phase2.csv)</option>
+            <option value="ablation_summary">Patch-seq M0–M4 Ablation Summary (ablation_summary.csv)</option>
+            <option value="ablation_wilcoxon_fdr">Paired Wilcoxon + BH-FDR Statistics (ablation_wilcoxon_fdr.csv)</option>
+            <option value="eeg_head_to_head_neuronai_vs_ncgnet">OpenNeuro EEG Head-to-Head vs. NeuronAI (eeg_head_to_head_neuronai_vs_ncgnet.csv)</option>
+            <option value="proxy_safety_filter_audit">CellGemma Neural Safety Whitelist Audit (proxy_safety_filter_audit.csv)</option>
+            <option value="perturbation_benchmark">12-Perturbation Benchmark (perturbation_benchmark.csv)</option>
+            <option value="neuronai_circuit_perturbations">NeuronAI 17-Column Circuit Readouts (neuronai_circuit_perturbations.csv)</option>
+          </select>
+        </label>
+        <div class="tbl-wrap" style="max-height:360px; overflow-y:auto;">
+          <table class="data-tbl" id="tbl-audit"></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="card_audit_fig">🖼️ Publication Figures Viewer (300 DPI)</h2>
+        <label class="field" style="max-width:520px;">
+          <span data-i18n="lbl_fig_pick">Select manuscript figure:</span>
+          <select id="sel-audit-fig"></select>
+        </label>
+        <img id="img-audit-fig" class="plot-img" alt="Publication Figure 300 DPI">
+      </div>
+    </section>
+
+    <!-- ==================== STEP 5 ==================== -->
+    <section class="step-panel" id="step-5">
+      <div class="card">
+        <h2 data-i18n="card_export_h">📄 Export Full Scientific Report (NeuronAI Style)</h2>
+        <p class="muted" style="margin-bottom:14px;" data-i18n="card_export_p">
+          One-click export saving a formatted Word (.DOCX) report with tables and embedded 300-DPI figure alongside .CSV, .JSON, and .PNG files directly into your local NCG_Net_Reports folder.
+        </p>
+        <div id="export-case-summary" class="alert info" style="margin-bottom:14px;">--</div>
+        <div class="grid-2" style="gap:12px;">
+          <button id="btn-export-now" class="btn btn-sim btn-lg" data-i18n="btn_export_now">
+            📄 Generate &amp; Save Full Report (.DOCX + .CSV + .JSON + .PNG)
+          </button>
+          <button id="btn-open-exports-folder" class="btn btn-secondary btn-lg" data-i18n="btn_open_folder">
+            📁 Open Saved Reports Folder
+          </button>
+        </div>
+        <div id="export-result-box" class="alert ok" style="display:none; margin-top:14px;"></div>
+        <div id="export-download-links" class="row" style="margin-top:12px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -53,6 +53,7 @@ from neuronai_eeg_bayesian_bridge import (  # noqa: E402
     build_experimental_stimulation_guide,
     compute_hh_homeostatic_metrics,
 )
+from pharmacological_optimizer import run_cellgemma_pharmacological_search  # noqa: E402
 
 RES_P2 = ROOT / "results" / "phase2_empirical"
 FIG_P2 = ROOT / "figures" / "phase2_empirical"
@@ -112,6 +113,9 @@ def run_headless_self_test() -> int:
         )
         if not np.isfinite(res["rmse_ncgnet"]) or not np.isfinite(res["rmse_neuronai"]):
             raise RuntimeError(f"Non-finite RMSE for {edf_p.name}")
+    ph_test = run_cellgemma_pharmacological_search(res, res["spectral_profile"], res_dir=RES_P2)
+    if len(ph_test.get("top10", [])) != 10:
+        raise RuntimeError("Pharmacological optimizer did not return Top-10 candidates.")
 
     # Single-cell HH+Ca sanity
     v = simulate_hh_ca_batch(BASELINE_THETA[None, :], i_inj_pa=120.0, dt=0.05, t_total=320.0)[0]
@@ -251,6 +255,7 @@ def launch_desktop_gui() -> None:
                 self.act_lf.configure(text="3. Ejecutar y Exportar")
                 self.btn_run_eeg.configure(text="Ejecutar NCG-Net vs. NeuronAI")
                 self.btn_send_hh.configure(text="Enviar Perfil EEG → Simulador HH (Paso 3)")
+                self.btn_top10_pharma.configure(text="🧬 Top-10 Hipótesis Farmacológicas")
                 self.btn_export_eeg.configure(text="Exportar CSV + JSON + PNG 300-DPI...")
                 for k, lbl in self.kpi_title_labels.items():
                     lbl.configure(text={"rmse_ncg": "RMSE Espectral NCG-Net", "rmse_nai": "RMSE NeuronAI Solo", "validity": "Validez Biofísica", "aperiodic": "Exponente Aperiódico 1/f chi", "ei_profile": "Razón E/I y Perfil"}[k])
@@ -284,6 +289,7 @@ def launch_desktop_gui() -> None:
                 self.act_lf.configure(text="3. Run & Export")
                 self.btn_run_eeg.configure(text="Run NCG-Net vs. NeuronAI")
                 self.btn_send_hh.configure(text="Send EEG Profile → HH Lab (Tab 2)")
+                self.btn_top10_pharma.configure(text="🧬 Top-10 Pharma Hypotheses")
                 self.btn_export_eeg.configure(text="Export CSV + JSON + 300-DPI PNG...")
                 for k, lbl in self.kpi_title_labels.items():
                     lbl.configure(text={"rmse_ncg": "NCG-Net Spectral RMSE", "rmse_nai": "NeuronAI Only RMSE", "validity": "Biophysical Bounds", "aperiodic": "Observed 1/f chi", "ei_profile": "E/I Ratio & Profile"}[k])
@@ -480,6 +486,12 @@ def launch_desktop_gui() -> None:
                 command=lambda: self.apply_hh_from_eeg(counter=False, switch_tab=True),
             )
             self.btn_send_hh.pack(fill="x", pady=(0, 6))
+            self.btn_top10_pharma = ttk.Button(
+                self.act_lf,
+                text="🧬 Top-10 Pharma Hypotheses",
+                command=self._show_top10_pharma,
+            )
+            self.btn_top10_pharma.pack(fill="x", pady=(0, 6))
             self.btn_export_eeg = ttk.Button(
                 self.act_lf,
                 text="Export CSV + JSON + 300-DPI PNG...",
@@ -666,6 +678,7 @@ def launch_desktop_gui() -> None:
                     inv["spectral_profile"],
                     candidate_electrodes=cand_elec,
                 )
+                pharm_res = run_cellgemma_pharmacological_search(inv, inv["spectral_profile"], res_dir=RES_P2)
 
                 self.last_result = {
                     "target_file": t_name,
@@ -677,6 +690,7 @@ def launch_desktop_gui() -> None:
                     "inv": inv,
                     "candidate_electrodes": cand_elec,
                     "experimental_stimulation_guide": stim_guide,
+                    "pharmacological_profile": pharm_res,
                 }
                 self.last_target_name = t_name
 
@@ -811,6 +825,7 @@ def launch_desktop_gui() -> None:
                 "spectral_profile": inv["spectral_profile"],
                 "candidate_electrodes": self.last_result.get("candidate_electrodes", {}),
                 "experimental_stimulation_guide": self.last_result.get("experimental_stimulation_guide", {}),
+                "pharmacological_profile": self.last_result.get("pharmacological_profile", {}),
                 "alpha_map": inv["alpha_map"],
                 "g_ncgnet": inv["g_ncgnet"],
                 "g_neuronai": inv["g_neuronai"],
@@ -818,6 +833,10 @@ def launch_desktop_gui() -> None:
             }
             json_p.write_text(json.dumps(payload, indent=2), encoding="utf-8")
             self.fig_eeg.savefig(png_p, dpi=300, bbox_inches="tight")
+            pharm = self.last_result.get("pharmacological_profile", {})
+            if isinstance(pharm, dict) and pharm.get("top10"):
+                top_p = od / f"{stem}_ncgnet_top10_pharma.csv"
+                pd.DataFrame(pharm["top10"]).to_csv(top_p, index=False, encoding="utf-8-sig")
             messagebox.showinfo("Export Complete", f"Saved:\n- {csv_p.name}\n- {json_p.name}\n- {png_p.name}")
 
         def _build_tab_hh(self) -> None:
@@ -941,6 +960,58 @@ def launch_desktop_gui() -> None:
             lines.append(sg["closed_loop_tip_es" if self.is_es else "closed_loop_tip_en"])
             txt.insert("1.0", "\n".join(lines))
             txt.configure(state="disabled")
+
+        def _show_top10_pharma(self) -> None:
+            if not self.last_result or not self.last_result.get("pharmacological_profile"):
+                messagebox.showinfo(
+                    "Sin EEG Analizado" if self.is_es else "No EEG Yet",
+                    "Analiza primero un EEG en la Pestaña 1." if self.is_es else "Run Tab 1 EEG analysis first.",
+                )
+                return
+            ph = self.last_result["pharmacological_profile"]
+            bs = ph["best_single"]
+            bc = ph["best_combo"]
+            rc = ph["random_control"]
+            win = tk.Toplevel(self.root)
+            win.title(
+                "Perfil de Neuromodulación CellGemma — Top 10 Combinaciones (Solo Investigación)"
+                if self.is_es
+                else "CellGemma-Guided Neuromodulation — Top 10 Pharmacological Hypotheses (Research Only)"
+            )
+            win.geometry("1120x520")
+            hdr_txt = (
+                f"{ph['disclaimer_es']}\n\n"
+                f"• Mejor Diana Individual (k=1): {bs['combination']} = {bs['improvement_verified']:.1f}% [{bs['ci_lo']:.1f}, {bs['ci_hi']:.1f}]% ({bs['stability_es']}) | CellGemma {bs['cellgemma_coherence_pct']:.0f}%\n"
+                f"• Mejor Combinación Multi-Diana (k<=3): {bc['combination']} = {bc['improvement_verified']:.1f}% [{bc['ci_lo']:.1f}, {bc['ci_hi']:.1f}]% ({bc['stability_es']}) | CellGemma {bc['cellgemma_coherence_pct']:.0f}%\n"
+                f"• Control Aleatorio Emparejado: {rc['improvement_verified']:.1f}% [{rc['ci_lo']:.1f}, {rc['ci_hi']:.1f}]% | p = {ph['p_vs_random']:.4f}"
+                if self.is_es else
+                f"{ph['disclaimer_en']}\n\n"
+                f"• Best Single-Target (k=1): {bs['combination']} = {bs['improvement_verified']:.1f}% [{bs['ci_lo']:.1f}, {bs['ci_hi']:.1f}]% ({bs['stability_en']}) | CellGemma {bs['cellgemma_coherence_pct']:.0f}%\n"
+                f"• Best Multi-Target Combo (k<=3): {bc['combination']} = {bc['improvement_verified']:.1f}% [{bc['ci_lo']:.1f}, {bc['ci_hi']:.1f}]% ({bc['stability_en']}) | CellGemma {bc['cellgemma_coherence_pct']:.0f}%\n"
+                f"• Matched Random Control: {rc['improvement_verified']:.1f}% [{rc['ci_lo']:.1f}, {rc['ci_hi']:.1f}]% | p = {ph['p_vs_random']:.4f}"
+            )
+            tk.Label(win, text=hdr_txt, justify="left", anchor="w", padx=10, pady=8, bg="#eef4fb", fg="#142841", wraplength=1080, font=("Segoe UI", 9)).pack(fill="x")
+            cols = ("Rank", "Combination", "CRN_Pct", "CI95", "CellGemma_Pct", "Signature", "Manual_Equivalent", "Hypothesis")
+            tree = ttk.Treeview(win, columns=cols, show="headings", height=12)
+            for c, w in zip(cols, (48, 175, 85, 110, 95, 155, 220, 230)):
+                tree.heading(c, text=c)
+                tree.column(c, width=w, anchor="w" if c in ("Combination", "Signature", "Manual_Equivalent", "Hypothesis") else "center")
+            for r in ph["top10"]:
+                tree.insert(
+                    "",
+                    "end",
+                    values=(
+                        f"#{r['rank']}",
+                        r["combination"],
+                        f"{r['improvement_verified']:.1f}%",
+                        f"[{r['ci_lo']:.1f}, {r['ci_hi']:.1f}]%",
+                        f"{r['cellgemma_coherence_pct']:.1f}%",
+                        r["closest_cellgemma_signature"],
+                        r["manual_equivalent_es" if self.is_es else "manual_equivalent_en"],
+                        r["hypothesis_es" if self.is_es else "hypothesis_en"],
+                    ),
+                )
+            tree.pack(fill="both", expand=True, padx=8, pady=8)
 
         def _refresh_hh_banner(self, counter: bool = False) -> None:
             if not self.last_result:

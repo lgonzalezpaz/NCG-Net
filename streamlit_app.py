@@ -52,6 +52,10 @@ from neuronai_eeg_bayesian_bridge import (  # noqa: E402
     build_experimental_stimulation_guide,
     compute_hh_homeostatic_metrics,
 )
+from pharmacological_optimizer import (  # noqa: E402
+    render_pharmacology_figure_png,
+    run_cellgemma_pharmacological_search,
+)
 
 SAMPLES_DIR = ROOT / "examples" / "real_eeg_samples"
 RES_P2 = ROOT / "results" / "phase2_empirical"
@@ -128,6 +132,8 @@ def _build_docx_report_bytes(
     is_es: bool,
     cand_elec: Optional[Dict[str, Any]] = None,
     stim_guide: Optional[Dict[str, Any]] = None,
+    pharm_res: Optional[Dict[str, Any]] = None,
+    pharma_png_bytes: Optional[bytes] = None,
 ) -> Optional[bytes]:
     try:
         from docx import Document
@@ -199,6 +205,56 @@ def _build_docx_report_bytes(
 
     doc.add_heading("Diagnóstico Espectral y Comparación Gráfica (300 DPI)" if is_es else "Spectral & Synaptic Diagnostic Figure (300 DPI)", level=1)
     doc.add_picture(io.BytesIO(png_bytes), width=Inches(6.4))
+    if isinstance(pharm_res, dict) and pharm_res.get("top10"):
+        doc.add_heading(
+            "Perfil de Neuromodulación Farmacológica Sugerido por CellGemma (Top 10 — Solo Investigación)"
+            if is_es
+            else "CellGemma-Guided Neuromodulation & Top-10 Pharmacological Hypotheses (Research Only)",
+            level=1,
+        )
+        doc.add_paragraph(str(pharm_res.get("disclaimer_es" if is_es else "disclaimer_en", "")))
+        bs = pharm_res["best_single"]
+        bc = pharm_res["best_combo"]
+        rc_m = pharm_res["random_control"]
+        sum_tbl = doc.add_table(rows=1, cols=5)
+        sum_tbl.style = "Table Grid"
+        sum_hdr = (
+            ["Categoría", "Candidata / Referencia", "Verificada CRN %", "IC 95%", "Estabilidad / p vs Azar"]
+            if is_es
+            else ["Summary Tier", "Candidate / Reference", "Verified CRN %", "95% CI", "Stability / p vs Random"]
+        )
+        for idx, h in enumerate(sum_hdr):
+            sum_tbl.rows[0].cells[idx].text = h
+        for tup in [
+            ("Mejor Diana Individual (k=1)" if is_es else "Best Single-Target (k=1)", bs["combination"], f"{bs['improvement_verified']:.2f}%", f"[{bs['ci_lo']:.1f}%, {bs['ci_hi']:.1f}%]", f"{bs['stability_es' if is_es else 'stability_en']} · CG {bs['cellgemma_coherence_pct']:.0f}%"),
+            ("Mejor Combinación Multi-Diana (k<=3)" if is_es else "Best Multi-Target Combo (k<=3)", bc["combination"], f"{bc['improvement_verified']:.2f}%", f"[{bc['ci_lo']:.1f}%, {bc['ci_hi']:.1f}%]", f"{bc['stability_es' if is_es else 'stability_en']} · CG {bc['cellgemma_coherence_pct']:.0f}%"),
+            ("Control Aleatorio Emparejado" if is_es else "Matched Random Control", rc_m["name_es" if is_es else "name_en"], f"{rc_m['improvement_verified']:.2f}%", f"[{rc_m['ci_lo']:.1f}%, {rc_m['ci_hi']:.1f}%]", f"p = {pharm_res['p_vs_random']:.4f}"),
+        ]:
+            rc_s = sum_tbl.add_row().cells
+            for idx, val in enumerate(tup):
+                rc_s[idx].text = str(val)
+
+        t10_tbl = doc.add_table(rows=1, cols=7)
+        t10_tbl.style = "Table Grid"
+        t10_hdr = (
+            ["#", "Combinación", "CRN % [IC 95%]", "Coherencia CellGemma", "Firma Cercana", "Equivalente Manual", "Hipótesis Farmacológica"]
+            if is_es
+            else ["#", "Combination", "CRN % [95% CI]", "CellGemma Coherence", "Closest Signature", "Manual Equivalent", "Pharmacological Hypothesis"]
+        )
+        for idx, h in enumerate(t10_hdr):
+            t10_tbl.rows[0].cells[idx].text = h
+        for r in pharm_res["top10"]:
+            rc_row = t10_tbl.add_row().cells
+            rc_row[0].text = f"#{r['rank']}"
+            rc_row[1].text = str(r["combination"])
+            rc_row[2].text = f"{r['improvement_verified']:.1f}% [{r['ci_lo']:.1f}, {r['ci_hi']:.1f}]"
+            rc_row[3].text = f"{r['cellgemma_coherence_pct']:.1f}% ({r['target_genes']})"
+            rc_row[4].text = str(r["closest_cellgemma_signature"])
+            rc_row[5].text = str(r["manual_equivalent_es" if is_es else "manual_equivalent_en"])
+            rc_row[6].text = str(r["hypothesis_es" if is_es else "hypothesis_en"])
+        if pharma_png_bytes:
+            doc.add_picture(io.BytesIO(pharma_png_bytes), width=Inches(6.4))
+
     if isinstance(stim_guide, dict) and stim_guide.get("protocols"):
         doc.add_heading(
             "Guía de Referencia Experimental en Estimulación Transcraneal (Solo Investigación)"
@@ -462,6 +518,8 @@ def main() -> None:
                     prof,
                     candidate_electrodes=cand_elec,
                 )
+                pharm_res = run_cellgemma_pharmacological_search(inv_res, prof, res_dir=RES_P2)
+                pharma_png = render_pharmacology_figure_png(pharm_res, lang="es" if is_es else "en")
                 last_eeg_bridge = {
                     "target_name": target_name,
                     "protocol_key": proto_key,
@@ -470,6 +528,7 @@ def main() -> None:
                     "preset": inv_res["hh_bridge_preset"],
                     "candidate_electrodes": cand_elec,
                     "stim_guide": stim_guide,
+                    "pharmacological_profile": pharm_res,
                 }
                 prof_lbl = prof["label_es"] if is_es else prof["label_en"]
                 prof_hint = prof["hint_es"] if is_es else prof["hint_en"]
@@ -604,6 +663,7 @@ def main() -> None:
                         "spectral_profile": inv_res["spectral_profile"],
                         "candidate_electrodes": cand_elec,
                         "experimental_stimulation_guide": stim_guide,
+                        "pharmacological_profile": pharm_res,
                         "alpha_map": inv_res["alpha_map"],
                         "g_ncgnet": inv_res["g_ncgnet"],
                         "g_neuronai": inv_res["g_neuronai"],
@@ -611,7 +671,8 @@ def main() -> None:
                     }
                     docx_bytes = _build_docx_report_bytes(
                         target_name, base_name, proto_key, rmt_pct, line_freq_hz,
-                        loaded_t, spec_t, inv_res, png_bytes, is_es, cand_elec=cand_elec, stim_guide=stim_guide,
+                        loaded_t, spec_t, inv_res, png_bytes, is_es,
+                        cand_elec=cand_elec, stim_guide=stim_guide, pharm_res=pharm_res, pharma_png_bytes=pharma_png,
                     )
 
                     dl1, dl2, dl3, dl4 = st.columns(4)
@@ -667,6 +728,111 @@ def main() -> None:
                         hide_index=True,
                     )
                     st.caption(cand_elec["note_es"] if is_es else cand_elec["note_en"])
+
+                if isinstance(pharm_res, dict) and pharm_res.get("top10"):
+                    st.markdown("---")
+                    st.subheader(
+                        "🧬 Perfil de Neuromodulación Farmacológica Sugerido por CellGemma (Solo Investigación)"
+                        if is_es
+                        else "🧬 CellGemma-Guided Neuromodulation & Top-10 Pharmacological Hypotheses (Research Only)"
+                    )
+                    st.warning(pharm_res["disclaimer_es"] if is_es else pharm_res["disclaimer_en"])
+                    if pharm_res.get("is_already_balanced"):
+                        st.info(
+                            "ℹ️ Perfil Balanceado detectado: el balance E/I basal está próximo al equilibrio normativo; los porcentajes muestran sensibilidad exploratoria y no implican déficit corrector obligatorio."
+                            if is_es
+                            else "ℹ️ Balanced profile detected: baseline cortical E/I is near normative equilibrium; reductions reflect exploratory sensitivity rather than an obligatory corrective deficit."
+                        )
+
+                    bs = pharm_res["best_single"]
+                    bc = pharm_res["best_combo"]
+                    rc = pharm_res["random_control"]
+                    pk1, pk2, pk3 = st.columns(3)
+                    pk1.markdown(
+                        f"""<div style="background:#fff; border:1px solid #d8e0ea; border-top:4px solid #eb6834; border-radius:9px; padding:0.75rem 0.9rem;">
+                        <div style="font-size:0.76rem; font-weight:700; color:#52606d; text-transform:uppercase;">{'Mejor Diana Individual (k=1)' if is_es else 'Best Single-Target (k=1)'}</div>
+                        <div style="font-size:1.02rem; font-weight:700; color:#142841; margin:2px 0;">{bs['combination']}</div>
+                        <div style="font-size:1.45rem; font-weight:800; color:#142841;">{bs['improvement_verified']:.1f}% <span style="font-size:0.75rem; background:#ecfdf5; color:#166534; padding:2px 8px; border-radius:99px;">{bs['stability_es' if is_es else 'stability_en']}</span></div>
+                        <div style="font-size:0.79rem; color:#475569; margin-top:4px;">{'IC 95%' if is_es else '95% CI'}: [{bs['ci_lo']:.1f}, {bs['ci_hi']:.1f}]% · {bs['pct_streams_improved']:.0f}% &gt;0 · CellGemma {bs['cellgemma_coherence_pct']:.0f}%<br><i>{bs['manual_equivalent_es' if is_es else 'manual_equivalent_en']}</i></div>
+                        </div>""",
+                        unsafe_allow_html=True,
+                    )
+                    pk2.markdown(
+                        f"""<div style="background:#fff; border:1px solid #d8e0ea; border-top:4px solid #1baf7a; border-radius:9px; padding:0.75rem 0.9rem;">
+                        <div style="font-size:0.76rem; font-weight:700; color:#52606d; text-transform:uppercase;">{'Mejor Combinación Multi-Diana (k≤3)' if is_es else 'Best Multi-Target Combination (k≤3)'}</div>
+                        <div style="font-size:1.02rem; font-weight:700; color:#142841; margin:2px 0;">{bc['combination']}</div>
+                        <div style="font-size:1.45rem; font-weight:800; color:#142841;">{bc['improvement_verified']:.1f}% <span style="font-size:0.75rem; background:#ecfdf5; color:#166534; padding:2px 8px; border-radius:99px;">{bc['stability_es' if is_es else 'stability_en']}</span></div>
+                        <div style="font-size:0.79rem; color:#475569; margin-top:4px;">{'IC 95%' if is_es else '95% CI'}: [{bc['ci_lo']:.1f}, {bc['ci_hi']:.1f}]% · {bc['pct_streams_improved']:.0f}% &gt;0 · CellGemma {bc['cellgemma_coherence_pct']:.0f}%<br><i>{bc['manual_equivalent_es' if is_es else 'manual_equivalent_en']}</i></div>
+                        </div>""",
+                        unsafe_allow_html=True,
+                    )
+                    p_str = "< 0.004" if pharm_res["p_vs_random"] <= 0.004 else f"= {pharm_res['p_vs_random']:.3f}"
+                    pk3.markdown(
+                        f"""<div style="background:#fff; border:1px solid #d8e0ea; border-top:4px solid #64748b; border-radius:9px; padding:0.75rem 0.9rem;">
+                        <div style="font-size:0.76rem; font-weight:700; color:#52606d; text-transform:uppercase;">{'Control Aleatorio Emparejado' if is_es else 'Matched Random Control'}</div>
+                        <div style="font-size:0.96rem; font-weight:700; color:#142841; margin:2px 0;">{rc['name_es' if is_es else 'name_en']}</div>
+                        <div style="font-size:1.45rem; font-weight:800; color:#142841;">{rc['improvement_verified']:.1f}%</div>
+                        <div style="font-size:0.79rem; color:#475569; margin-top:4px;">{'IC 95%' if is_es else '95% CI'}: [{rc['ci_lo']:.1f}, {rc['ci_hi']:.1f}]% · {rc['pct_streams_improved']:.0f}% &gt;0<br>p {p_str} vs. Best Combo ({pharm_res['gain_vs_random_pct']:+.1f}%)</div>
+                        </div>""",
+                        unsafe_allow_html=True,
+                    )
+
+                    st.write("")
+                    if pharm_res["combo_beats_single"]:
+                        st.success(
+                            f"✅ Sinergia Multi-Diana Confirmada (entre {pharm_res['n_combinations_evaluated']} combinaciones): "
+                            f"**{bc['combination']}** supera a la Mejor Diana Individual (**{bs['combination']}**) por "
+                            f"**{bc['improvement_verified'] - bs['improvement_verified']:.1f}%** (> suelo de ruido ±{pharm_res['noise_floor_pct']:.1f}%), "
+                            f"con coherencia **CellGemma E4B = {bc['cellgemma_coherence_pct']:.1f}%** (`{bc['closest_cellgemma_signature']}`)."
+                            if is_es else
+                            f"✅ Verified Multi-Target Synergy (across {pharm_res['n_combinations_evaluated']} evaluated supports): "
+                            f"**{bc['combination']}** beats Best Single-Target (**{bs['combination']}**) by "
+                            f"**{bc['improvement_verified'] - bs['improvement_verified']:.1f}%** (above ±{pharm_res['noise_floor_pct']:.1f}% noise floor), "
+                            f"with **CellGemma E4B coherence = {bc['cellgemma_coherence_pct']:.1f}%** (`{bc['closest_cellgemma_signature']}`)."
+                        )
+                    else:
+                        st.info(
+                            f"ℹ️ Diana Individual Comparable (control anti-sobreajuste): **{bc['combination']}** no supera con holgura sobre el suelo de ruido (±{pharm_res['noise_floor_pct']:.1f}%) a **{bs['combination']}**; prioriza hipótesis parsimoniosas (k=1–2)."
+                            if is_es else
+                            f"ℹ️ Single-Target Comparable (overfitting guard): **{bc['combination']}** does not robustly exceed **{bs['combination']}** beyond the ±{pharm_res['noise_floor_pct']:.1f}% noise floor; parsimonious k=1–2 hypotheses remain competitive."
+                        )
+
+                    st.image(pharma_png, width="stretch")
+
+                    st.markdown(
+                        "#### 📋 Tabla Top 10 Combinaciones, Equivalentes Manuales e Hipótesis Farmacológicas"
+                        if is_es
+                        else "#### 📋 Top 10 Combinations, Manual Equivalents & Pharmacological Hypotheses"
+                    )
+                    top10_df = pd.DataFrame([
+                        {
+                            "#": r["rank"],
+                            ("Combinación" if is_es else "Combination"): r["combination"],
+                            ("Genes" if is_es else "Target Genes"): r["target_genes"],
+                            ("Modelo %" if is_es else "Model %"): r["improvement_model"],
+                            ("Verificada CRN %" if is_es else "Verified CRN %"): r["improvement_verified"],
+                            ("IC 95%" if is_es else "95% CI"): f"[{r['ci_lo']:.1f}, {r['ci_hi']:.1f}]%",
+                            ("Coherencia CG %" if is_es else "CellGemma %"): r["cellgemma_coherence_pct"],
+                            ("Firma CellGemma" if is_es else "Closest CellGemma Signature"): r["closest_cellgemma_signature"],
+                            ("Estabilidad" if is_es else "Stability"): r["stability_es" if is_es else "stability_en"],
+                            ("Equivalente Manual" if is_es else "Manual Equivalent"): r["manual_equivalent_es" if is_es else "manual_equivalent_en"],
+                            ("Hipótesis Farmacológica" if is_es else "Pharmacological Hypothesis"): r["hypothesis_es" if is_es else "hypothesis_en"],
+                        }
+                        for r in pharm_res["top10"]
+                    ])
+                    st.dataframe(top10_df, width="stretch", hide_index=True)
+                    st.caption(
+                        "Nota operativa (NeuronAI + CellGemma): si las candidatas del Top-5 difieren en menos de 1–2% con IC 95% solapados, interprétalas como hipótesis biológicas equivalentes priorizando mayor Coherencia CellGemma."
+                        if is_es else
+                        "Operational note (NeuronAI + CellGemma): when Top-5 candidates differ by < 1–2% with overlapping 95% CIs, interpret them as an equivalent hypothesis cluster and prioritize higher CellGemma coherence."
+                    )
+                    st.download_button(
+                        "⬇️ Exportar Top 10 (.CSV)" if is_es else "⬇️ Download Top 10 (.CSV)",
+                        data=top10_df.to_csv(index=False).encode("utf-8-sig"),
+                        file_name=f"{stem}_ncgnet_top10_pharma.csv",
+                        mime="text/csv",
+                        key="dl_top10_csv",
+                    )
 
             except Exception as exc:
                 st.error(f"Could not parse or analyze uploaded EEG: {exc}")

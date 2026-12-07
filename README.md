@@ -26,7 +26,7 @@
 To let peer reviewers and researchers test **NCG-Net** interactively without any paid APIs or manual CLI scripting:
 
 1. **Interactive Web Dashboard (`streamlit_app.py` / `Launch_NCG_Net_Dashboard.bat`):**
-   Run `streamlit run streamlit_app.py` locally or deploy directly on **Streamlit Community Cloud** (`requirements.txt` contains lightweight, cloud-safe cross-platform dependencies). Features 4 interactive tabs: Head-to-Head Bayesian EEG Inversion, Single-Cell Hodgkin–Huxley + Ca2+/AHP Lab, CellGemma rTMS Safety Whitelist Explorer, and Phase 2 Empirical Audit + 300-DPI Figure Viewer.
+   Run `streamlit run streamlit_app.py` locally or deploy directly on **Streamlit Community Cloud** (`requirements.txt` contains lightweight, cloud-safe cross-platform dependencies). Features 4 interactive tabs: Head-to-Head Bayesian EEG Inversion + CellGemma-Guided Top-10 Pharmacological Hypotheses (`Best Single-Target`, `Best Multi-Target Combo`, `Matched Random Control`, 95% CIs, `.CSV` export), Single-Cell Hodgkin–Huxley + Ca2+/AHP Lab, CellGemma rTMS Safety Whitelist Explorer, and Phase 2 Empirical Audit + 300-DPI Figure Viewer.
 2. **1-Click Google Colab Notebook (`NCG_Net_Explorer.ipynb`):**
    Zero-setup browser workflow supporting both interactive EEG inspection and optional live `google/cellgemma-e4b` inference on a free Colab GPU.
 3. **Stand-Alone Native Desktop GUI (`NCG_Net_PC_Desktop.exe` / `Launch_NCG_Net.bat` / `desktop_app.py`):**
@@ -37,7 +37,7 @@ To let peer reviewers and researchers test **NCG-Net** interactively without any
    - **Manual Custom EEG Upload:** Both the Web Dashboard and Desktop Apps let users load their own `.edf`, `.bdf`, BrainVision `.zip` (`.vhdr` + `.eeg`) or `.vhdr`, EEGLAB `.set`, `.csv`, `.tsv`, `.npz`, or `.npy` recordings (with optional paired resting baseline comparison).
 
 ## Repository Structure
-- `src/`: Modular, GUI-decoupled CLI & library modules (`neuronai_adapter.py`, `patchseq_loader.py`, `cellgemma_interface.py`, `cellgemma_tms_proxy.py`, `neuronai_eeg_bayesian_bridge.py`, `eeg_io.py`, `run_ncg_net_phase1.py`, `run_ncg_net_phase2.py`, `run_eeg_benchmarks.py`, `generate_phase2_figures.py`, `build_manuscript_docx.py`).
+- `src/`: Modular, GUI-decoupled CLI & library modules (`neuronai_adapter.py`, `patchseq_loader.py`, `cellgemma_interface.py`, `cellgemma_tms_proxy.py`, `neuronai_eeg_bayesian_bridge.py`, `pharmacological_optimizer.py`, `eeg_io.py`, `run_ncg_net_phase1.py`, `run_ncg_net_phase2.py`, `run_eeg_benchmarks.py`, `generate_phase2_figures.py`, `build_manuscript_docx.py`).
 - `ncgnet_app/` & `scripts/` (`run_ncgnet_server.py`, `build_desktop_launcher.py`): NeuronAI-v3.0-style local HTTP server, guided 5-step English/Spanish web UI, `.DOCX` reporter, and C# WinForms `.exe` builder (`Launch_NCG_Net.bat`).
 - `streamlit_app.py`, `desktop_app.py`, `NCG_Net_Explorer.ipynb`, `Launch_NCG_Net_Desktop.bat`, `Launch_NCG_Net_Dashboard.bat`: Interactive Web, Colab, and Native Desktop tools.
 - `examples/real_eeg_samples/`: Six bundled CC0 OpenNeuro `.edf` recordings + `MANIFEST_SAMPLES.csv`.
