@@ -58,10 +58,19 @@ def test_all():
     assert -1.0 < dth["NMDA"] < 1.0 and dth["NMDA"] > 0 and dth["GABA_A"] < 0
 
     from neuronai_eeg_bayesian_bridge import BayesianEEGInverter, apply_molecular_prior, compute_eeg_psd_and_features
+    from pharmacological_optimizer import _batch_eeg_features, render_pharmacology_figure_png, run_cellgemma_pharmacological_search
+
     inv = BayesianEEGInverter(delta_theta={"NMDA": 0.45, "AMPA": 0.35, "GABA_A": -0.17, "GABA_B_K": -0.12})
     _, _, obs = compute_eeg_psd_and_features(apply_molecular_prior(np.array([0.8, 0.5, 0.4, 0.3]), inv.delta_theta))
     a_map, diag = inv.fit_map(obs)
     assert diag["success"] and diag["spectral_r2"] > 0.99 and np.all(a_map >= 0.0)
+
+    g_batch = np.array([[1.0, 1.0, 1.0, 1.0], [0.85, 1.35, 0.90, 0.80]], dtype=float)
+    f_vec, _ = _batch_eeg_features(g_batch)
+    for idx_g, gv in enumerate(g_batch):
+        _, _, f_ref = compute_eeg_psd_and_features({"NMDA": gv[0], "AMPA": gv[1], "GABA_A": gv[2], "GABA_B_K": gv[3]})
+        ref_arr = np.array([f_ref["log_theta"], f_ref["log_alpha"], f_ref["log_beta"], f_ref["log_gamma"], f_ref["aperiodic_1f_exp"]])
+        assert np.max(np.abs(f_vec[idx_g] - ref_arr)) < 1e-12
 
 
 def test_phase2_empirical_artifacts():
@@ -160,6 +169,10 @@ def test_interactive_tools_and_eeg_samples():
         spec_csv["features"], priors, "iTBS_BayK8644", rmt_pct=110.0, run_mcmc_flag=True, n_mcmc=250
     )
     assert np.isfinite(inv_csv["rmse_ncgnet"]) and inv_csv["mcmc_summary"] is not None
+    from pharmacological_optimizer import render_pharmacology_figure_png, run_cellgemma_pharmacological_search
+    ph_csv = run_cellgemma_pharmacological_search(inv_csv, inv_csv["spectral_profile"], res_dir=ROOT / "results" / "phase2_empirical")
+    assert len(ph_csv["top10"]) == 10 and ph_csv["n_combinations_evaluated"] == 129
+    assert len(render_pharmacology_figure_png(ph_csv, lang="en")) > 5000
 
     # 3. Verify Colab notebook JSON schema & compile all code cells
     nb = json.loads((ROOT / "NCG_Net_Explorer.ipynb").read_text(encoding="utf-8"))
@@ -180,6 +193,8 @@ def test_interactive_tools_and_eeg_samples():
     assert len(at.exception) == 0 and len(at.error) == 0
     assert any(m.label == "E/I Ratio & Profile" for m in at.metric)
     assert any(m.label == "Homeostatic Alignment" for m in at.metric)
+    assert any(len(df.value) == 10 and "Combination" in df.value.columns for df in at.dataframe)
+    assert any("Top 10" in btn.label for btn in at.get("download_button"))
     # Test switching Tab 2 bridge mode to counter-modulation
     bridge_radio = next(r for r in at.radio if "Bridge Mode" in r.label)
     bridge_radio.set_value("⚡ Test Rebalancing Counter-Modulation").run()
@@ -189,6 +204,8 @@ def test_interactive_tools_and_eeg_samples():
     assert len(at.exception) == 0 and len(at.error) == 0
     assert any(m.label == "Razón E/I y Perfil" for m in at.metric)
     assert any(m.label == "Alineación Homeostática" for m in at.metric)
+    assert any(len(df.value) == 10 and "Combinación" in df.value.columns for df in at.dataframe)
+    assert any("Top 10" in btn.label for btn in at.get("download_button"))
 
     # 6. Verify NeuronAI-style guided HTTP server & DOCX/CSV/JSON/PNG report exporter
     sys.path.insert(0, str(ROOT / "scripts"))
