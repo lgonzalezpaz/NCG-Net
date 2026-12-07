@@ -1,6 +1,6 @@
 # NCG-Net: Multiscale prediction of neuronal physiology from single-cell perturbations
 
-**Authors:** Ysaías J. Alvarado, Arlene Cardozo-Urdaneta, Carla Lossada, Ariana Delgado, Máximo Quintero, and Lenin González-Paz\* (CBM-IVIC, Maracaibo, Venezuela; `lgonzalezpaz@gmail.com`)
+**Authors:** Lenin González-Paz\*, Arlene Cardozo-Urdaneta, Carla Lossada, Ariana Delgado, Máximo Quintero, and Ysaías J. Alvarado\* (CBM-IVIC, Maracaibo, Venezuela; `lgonzalezpaz@gmail.com`)
 
 [![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://ncg-net.streamlit.app)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/lgonzalezpaz/NCG-Net/blob/main/NCG_Net_Explorer.ipynb)

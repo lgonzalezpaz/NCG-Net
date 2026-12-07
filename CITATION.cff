@@ -8,8 +8,9 @@ license: Apache-2.0
 repository-code: "https://github.com/lgonzalezpaz/NCG-Net"
 url: "https://github.com/lgonzalezpaz/NCG-Net"
 authors:
-  - family-names: "Alvarado"
-    given-names: "Ysaías J."
+  - family-names: "González-Paz"
+    given-names: "Lenin"
+    email: "lgonzalezpaz@gmail.com"
   - family-names: "Cardozo-Urdaneta"
     given-names: "Arlene"
   - family-names: "Lossada"
@@ -18,9 +19,9 @@ authors:
     given-names: "Ariana"
   - family-names: "Quintero"
     given-names: "Máximo"
-  - family-names: "González-Paz"
-    given-names: "Lenin"
-    email: "lgonzalezpaz@gmail.com"
+  - family-names: "Alvarado"
+    given-names: "Ysaías J."
+    email: "alvaradoysaias@gmail.com"
 references:
   - type: software
     title: "CellGemma E4B (google/cellgemma-e4b)"
