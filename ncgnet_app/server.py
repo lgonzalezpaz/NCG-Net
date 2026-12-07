@@ -58,6 +58,10 @@ from neuronai_eeg_bayesian_bridge import (  # noqa: E402
     build_experimental_stimulation_guide,
     compute_hh_homeostatic_metrics,
 )
+from pharmacological_optimizer import (  # noqa: E402
+    render_pharmacology_figure_png,
+    run_cellgemma_pharmacological_search,
+)
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 RES_P2 = ROOT / "results" / "phase2_empirical"
@@ -411,6 +415,13 @@ def run_eeg_request(state: NCGNetEngineState, payload: Dict[str, Any]) -> Dict[s
         inv["spectral_profile"],
         candidate_electrodes=cand_elec,
     )
+    pharm_profile = run_cellgemma_pharmacological_search(
+        inv,
+        inv["spectral_profile"],
+        res_dir=RES_P2,
+    )
+    with _PLOT_LOCK:
+        pharma_png_bytes = render_pharmacology_figure_png(pharm_profile, lang=lang)
 
     out = {
         "target_file": target_name,
@@ -435,15 +446,17 @@ def run_eeg_request(state: NCGNetEngineState, payload: Dict[str, Any]) -> Dict[s
         "hh_bridge_preset": inv["hh_bridge_preset"],
         "candidate_electrodes": cand_elec,
         "experimental_stimulation_guide": stim_guide,
+        "pharmacological_profile": pharm_profile,
         "virtual_conc_uM": round(float(inv["virtual_conc_uM"]), 4),
         "mcmc_acceptance": round(float(inv["mcmc_acceptance"]), 4) if inv["mcmc_acceptance"] is not None else None,
         "rel_bands": {k: round(float(v), 5) for k, v in spec_t["rel_bands"].items()},
         "receptor_rows": receptor_rows,
         "figure_png_b64": base64.b64encode(png_bytes).decode("ascii"),
+        "pharma_figure_png_b64": base64.b64encode(pharma_png_bytes).decode("ascii"),
     }
 
     with _STATE_LOCK:
-        state.last_analysis = {**out, "_png_bytes": png_bytes}
+        state.last_analysis = {**out, "_png_bytes": png_bytes, "_pharma_png_bytes": pharma_png_bytes}
     return out
 
 
@@ -527,28 +540,61 @@ def export_last_report(state: NCGNetEngineState, lang: str = "en") -> Dict[str, 
     is_es = str(lang).lower().startswith("es")
 
     png_bytes: bytes = last["_png_bytes"]
+    pharma_png_bytes: Optional[bytes] = last.get("_pharma_png_bytes")
+    pharm = last.get("pharmacological_profile")
     if is_es:
         png_name = f"NCG_Net_Figura_{stem}_{stamp}.png"
+        pharma_png_name = f"NCG_Net_FigFarmaco_{stem}_{stamp}.png"
         csv_name = f"NCG_Net_Tabla_{stem}_{stamp}.csv"
+        top10_csv_name = f"NCG_Net_Top10_Farmaco_{stem}_{stamp}.csv"
         json_name = f"NCG_Net_Datos_{stem}_{stamp}.json"
         docx_name = f"NCG_Net_Informe_{stem}_{stamp}.docx"
     else:
         png_name = f"NCG_Net_Figure_{stem}_{stamp}.png"
+        pharma_png_name = f"NCG_Net_PharmaFig_{stem}_{stamp}.png"
         csv_name = f"NCG_Net_Table_{stem}_{stamp}.csv"
+        top10_csv_name = f"NCG_Net_Top10_Pharma_{stem}_{stamp}.csv"
         json_name = f"NCG_Net_Data_{stem}_{stamp}.json"
         docx_name = f"NCG_Net_Report_{stem}_{stamp}.docx"
 
     png_p = state.exports_dir / png_name
+    pharma_png_p = state.exports_dir / pharma_png_name
     csv_p = state.exports_dir / csv_name
+    top10_csv_p = state.exports_dir / top10_csv_name
     json_p = state.exports_dir / json_name
     docx_p = state.exports_dir / docx_name
 
     png_p.write_bytes(png_bytes)
+    if pharma_png_bytes:
+        pharma_png_p.write_bytes(pharma_png_bytes)
 
     df_rec = pd.DataFrame(last["receptor_rows"])
     df_rec.to_csv(csv_p, index=False)
 
-    clean_json = {k: v for k, v in last.items() if not k.startswith("_") and k != "figure_png_b64"}
+    has_top10_csv = False
+    if isinstance(pharm, dict) and pharm.get("top10"):
+        top_df = pd.DataFrame([
+            {
+                "Rank": r["rank"],
+                "Combination": r["combination"],
+                "Model_Pct": r["improvement_model"],
+                "Verified_CRN_Pct": r["improvement_verified"],
+                "CI95_Lo": r["ci_lo"],
+                "CI95_Hi": r["ci_hi"],
+                "Streams_GT0_Pct": r["pct_streams_improved"],
+                "CellGemma_Coherence_Pct": r["cellgemma_coherence_pct"],
+                "Closest_CellGemma_Signature": r["closest_cellgemma_signature"],
+                "Target_Genes": r["target_genes"],
+                "Stability": r["stability_es" if is_es else "stability_en"],
+                "Manual_Equivalent": r["manual_equivalent_es" if is_es else "manual_equivalent_en"],
+                "Pharmacological_Hypothesis": r["hypothesis_es" if is_es else "hypothesis_en"],
+            }
+            for r in pharm["top10"]
+        ])
+        top_df.to_csv(top10_csv_p, index=False, encoding="utf-8-sig")
+        has_top10_csv = True
+
+    clean_json = {k: v for k, v in last.items() if not k.startswith("_") and k not in ("figure_png_b64", "pharma_figure_png_b64")}
     json_p.write_text(json.dumps(clean_json, indent=2, ensure_ascii=False), encoding="utf-8")
 
     saved_files = []
@@ -680,6 +726,77 @@ def export_last_report(state: NCGNetEngineState, lang: str = "en") -> Dict[str, 
 
         doc.add_heading("Diagnóstico Espectral y Comparación Gráfica (300 DPI)" if is_es else "Spectral & Synaptic Diagnostic Figure (300 DPI)", level=1)
         doc.add_picture(str(png_p), width=Inches(6.4))
+
+        if isinstance(pharm, dict) and pharm.get("top10"):
+            doc.add_heading(
+                "Perfil de Neuromodulación Farmacológica Sugerido por CellGemma (Top 10 — Solo Investigación)"
+                if is_es
+                else "CellGemma-Guided Neuromodulation & Top-10 Pharmacological Hypotheses (Research Only)",
+                level=1,
+            )
+            doc.add_paragraph(str(pharm.get("disclaimer_es" if is_es else "disclaimer_en", "")))
+            sum_tbl = doc.add_table(rows=1, cols=5)
+            sum_tbl.style = "Table Grid"
+            sum_hdr = (
+                ["Categoría", "Combinación / Referencia", "Verificada CRN %", "IC 95%", "Estabilidad / p vs Azar"]
+                if is_es
+                else ["Summary Tier", "Candidate / Reference", "Verified CRN %", "95% CI", "Stability / p vs Random"]
+            )
+            for idx, h in enumerate(sum_hdr):
+                sum_tbl.rows[0].cells[idx].text = h
+            bs = pharm["best_single"]
+            bc = pharm["best_combo"]
+            rc_m = pharm["random_control"]
+            sum_rows = [
+                (
+                    "Mejor Diana Individual (k=1)" if is_es else "Best Single-Target (k=1)",
+                    bs["combination"],
+                    f"{bs['improvement_verified']:.2f}%",
+                    f"[{bs['ci_lo']:.1f}%, {bs['ci_hi']:.1f}%]",
+                    f"{bs['stability_es' if is_es else 'stability_en']} · CG {bs['cellgemma_coherence_pct']:.0f}%",
+                ),
+                (
+                    "Mejor Combinación Multi-Diana (k<=3)" if is_es else "Best Multi-Target Combo (k<=3)",
+                    bc["combination"],
+                    f"{bc['improvement_verified']:.2f}%",
+                    f"[{bc['ci_lo']:.1f}%, {bc['ci_hi']:.1f}%]",
+                    f"{bc['stability_es' if is_es else 'stability_en']} · CG {bc['cellgemma_coherence_pct']:.0f}%",
+                ),
+                (
+                    "Control Aleatorio Emparejado" if is_es else "Matched Random Control",
+                    rc_m["name_es" if is_es else "name_en"],
+                    f"{rc_m['improvement_verified']:.2f}%",
+                    f"[{rc_m['ci_lo']:.1f}%, {rc_m['ci_hi']:.1f}%]",
+                    f"p = {pharm['p_vs_random']:.4f}",
+                ),
+            ]
+            for tup in sum_rows:
+                row_c = sum_tbl.add_row().cells
+                for idx, val in enumerate(tup):
+                    row_c[idx].text = str(val)
+
+            t10_tbl = doc.add_table(rows=1, cols=7)
+            t10_tbl.style = "Table Grid"
+            t10_hdr = (
+                ["#", "Combinación", "CRN % [IC 95%]", "Coherencia CellGemma", "Firma Cercana", "Equivalente Manual", "Hipótesis Farmacológica"]
+                if is_es
+                else ["#", "Combination", "CRN % [95% CI]", "CellGemma Coherence", "Closest Signature", "Manual Equivalent", "Pharmacological Hypothesis"]
+            )
+            for idx, h in enumerate(t10_hdr):
+                t10_tbl.rows[0].cells[idx].text = h
+            for r in pharm["top10"]:
+                rc_row = t10_tbl.add_row().cells
+                rc_row[0].text = f"#{r['rank']}"
+                rc_row[1].text = str(r["combination"])
+                rc_row[2].text = f"{r['improvement_verified']:.1f}% [{r['ci_lo']:.1f}, {r['ci_hi']:.1f}]"
+                rc_row[3].text = f"{r['cellgemma_coherence_pct']:.1f}% ({r['target_genes']})"
+                rc_row[4].text = str(r["closest_cellgemma_signature"])
+                rc_row[5].text = str(r["manual_equivalent_es" if is_es else "manual_equivalent_en"])
+                rc_row[6].text = str(r["hypothesis_es" if is_es else "hypothesis_en"])
+
+            if pharma_png_bytes and pharma_png_p.exists():
+                doc.add_picture(str(pharma_png_p), width=Inches(6.4))
+
         doc.save(str(docx_p))
         saved_files.append({"kind": "DOCX", "filename": docx_name, "path": str(docx_p), "url": f"/api/download_export/{urllib.parse.quote(docx_name)}"})
     except Exception:
@@ -699,6 +816,10 @@ def export_last_report(state: NCGNetEngineState, lang: str = "en") -> Dict[str, 
         {"kind": "JSON", "filename": json_name, "path": str(json_p), "url": f"/api/download_export/{urllib.parse.quote(json_name)}"},
         {"kind": "PNG", "filename": png_name, "path": str(png_p), "url": f"/api/download_export/{urllib.parse.quote(png_name)}"},
     ])
+    if has_top10_csv:
+        saved_files.append({"kind": "TOP10_CSV", "filename": top10_csv_name, "path": str(top10_csv_p), "url": f"/api/download_export/{urllib.parse.quote(top10_csv_name)}"})
+    if pharma_png_bytes and pharma_png_p.exists():
+        saved_files.append({"kind": "PHARMA_PNG", "filename": pharma_png_name, "path": str(pharma_png_p), "url": f"/api/download_export/{urllib.parse.quote(pharma_png_name)}"})
     return {"exports_dir": str(state.exports_dir), "files": saved_files}
 
 
