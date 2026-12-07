@@ -1,0 +1,14 @@
+metric,phase1_calibrated,phase2_empirical,delta_phase2_minus_phase1
+Mouse sample size (n cells),1200.0,600.0,-600.0
+Mouse biological donors,40.0,106.0,66.0
+Human sample size (n cells),400.0,490.0,90.0
+Human neurosurgical donors,16.0,79.0,63.0
+M4 Mouse CV mean Pearson r,0.7879934713256805,0.6265222412692067,-0.1614712300564738
+M4 Mouse donor-grouped NRMSE (boot mean),0.5599756471840974,0.7351909515169649,0.17521530433286747
+M4 Mouse physiological validity rate,1.0,0.9683333333333334,-0.03166666666666662
+M4 Human OOD mean Pearson r,0.7289635216617366,0.20462524419824799,-0.5243382774634886
+M4 Human OOD physiological validity rate,1.0,1.0,0.0
+M4 Human 4-class GABAergic Macro-F1,0.9877042640834632,0.32853722491764226,-0.659167039165821
+Uncertainty Spearman rho (Human OOD),0.6269600435002719,0.004159763689314893,-0.622800279810957
+Perturbation positive directional accuracy,0.875,0.875,0.0
+Perturbation negative-control specificity,1.0,0.5,-0.5

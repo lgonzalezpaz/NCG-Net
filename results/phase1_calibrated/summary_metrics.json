@@ -1,0 +1,10 @@
+{
+  "mouse_n": 1200,
+  "human_n": 400,
+  "unc_spearman_id": 0.037601908056880594,
+  "unc_spearman_ood": 0.6269600435002719,
+  "unc_mean_id": 0.07157650472454771,
+  "unc_mean_ood": 0.08609408246767447,
+  "pert_pos_accuracy": 0.875,
+  "pert_neg_specificity": 1.0
+}

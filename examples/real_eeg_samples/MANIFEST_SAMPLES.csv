@@ -1,0 +1,7 @@
+filename,dataset,doi,license,subject,condition,n_channels,fs_hz,line_freq_hz,duration_sec
+ds005620_sub-1016_awake_rest.edf,ds005620,10.18112/openneuro.ds005620.v1.0.0,CC0,sub-1016,awake_rest,19,250.0,50.0,30.0
+ds005620_sub-1016_propofol_sed2.edf,ds005620,10.18112/openneuro.ds005620.v1.0.0,CC0,sub-1016,propofol_sed2,19,250.0,50.0,30.0
+ds005620_sub-1016_propofol_tms.edf,ds005620,10.18112/openneuro.ds005620.v1.0.0,CC0,sub-1016,propofol_tms,19,250.0,50.0,30.0
+ds005779_sub-01_resting.edf,ds005779,10.18112/openneuro.ds005779.v1.0.1,CC0,sub-01,resting,19,250.0,60.0,30.0
+ds005779_sub-01_tms_110RMT.edf,ds005779,10.18112/openneuro.ds005779.v1.0.1,CC0,sub-01,tms_110RMT,19,250.0,60.0,30.0
+ds005779_sub-01_tms_120RMT.edf,ds005779,10.18112/openneuro.ds005779.v1.0.1,CC0,sub-01,tms_120RMT,19,250.0,60.0,30.0

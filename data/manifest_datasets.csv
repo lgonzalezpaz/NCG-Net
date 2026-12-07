@@ -1,0 +1,6 @@
+cohort,source_doi,n_donors,n_cells,subclasses,phase
+Mouse Visual Cortex GABAergic (Phase 1 calibrated to Gouwens et al. 2020 Cell),10.48324/dandi.000020/0.210913.1639,40,1200,"Pvalb,Sst,Vip,Lamp5,Sncg",Phase1_Calibrated
+Human Cortex Pyramidal & GABAergic (Phase 1 calibrated to Berg et al. 2021 Nature & Lee et al. 2023 Science),10.48324/dandi.000636/0.241120.0510,16,400,"Pvalb,Sst,Vip,Lamp5,L23_Pyr",Phase1_Calibrated
+"Human Pharmaco-TMS-EEG Propofol Sedation (OpenNeuro ds005620, CC0)",10.18112/openneuro.ds005620.v1.0.0,21,0,"EEG-BIDS (awake,sed,sed2,tms)",Phase2_Pending_Antigravity
+"Human State-Dependent TMS-EEG 110-120% RMT (OpenNeuro ds005779, CC0)",10.18112/openneuro.ds005779.v1.0.1,19,0,"EEG-BIDS (resting,110RMT,120RMT)",Phase2_Pending_Antigravity
+"Human Clinical Resting EEG & rTMS MDD Cohort (TDBRAIN, van Dijk et al. 2022)",10.1038/s41597-022-01409-z,1274,0,EEG-BIDS (MDD N=426 rTMS),Phase2_Pending_Antigravity

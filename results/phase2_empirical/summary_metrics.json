@@ -1,0 +1,12 @@
+{
+  "mouse_n": 600,
+  "mouse_donors": 106,
+  "human_n": 490,
+  "human_donors": 79,
+  "unc_spearman_id": 0.1976395489987472,
+  "unc_spearman_ood": 0.004159763689314893,
+  "unc_mean_id": 0.4858446033693677,
+  "unc_mean_ood": 0.633068023937048,
+  "pert_pos_accuracy": 0.875,
+  "pert_neg_specificity": 0.5
+}
