@@ -66,6 +66,8 @@ def run_self_test() -> int:
                 assert "btn-send-step3" in html_txt and "hh-link-card" in html_txt and "btn-hh-counter" in html_txt
                 assert "hh-kpi-align" in html_txt and "hh-kpi-benefit" in html_txt and "hh-glossary" in html_txt
                 assert "card-stim-guide" in html_txt and "tbl-stim-guide" in html_txt
+                assert "card-pharma-top10" in html_txt and "tbl-pharma-top10" in html_txt
+                assert "btn-export-top10-csv" in html_txt and "img-pharma-fig" in html_txt
 
             with urllib.request.urlopen(f"{base_url}/api/figure/{cat['figures'][0]}", timeout=10) as r_fig:
                 assert len(r_fig.read()) > 10_000
@@ -92,6 +94,32 @@ def run_self_test() -> int:
             assert all("10." in p["reference"] for p in sg_hyp["protocols"])
             assert "NOT prospectively validated" in sg_hyp["validation_scope_en"]
 
+            def _assert_pharma(res_obj: dict, expected_profile: str, check_beat: bool = True) -> None:
+                ph = res_obj.get("pharmacological_profile", {})
+                assert ph["profile_key"] == expected_profile
+                assert ph["n_combinations_evaluated"] == 129
+                assert len(ph["top10"]) == 10
+                assert len(res_obj.get("pharma_figure_png_b64", "")) > 5000
+                for r in ph["top10"]:
+                    assert r["ci_lo"] <= r["improvement_verified"] <= r["ci_hi"] + 0.15
+                    assert 0.0 <= r["cellgemma_coherence_pct"] <= 100.0
+                    if expected_profile == "hyper":
+                        for k in ("AMPA", "NMDA_2A", "NMDA_2B", "Ca_L_Channel"):
+                            assert r["u_values"].get(k, 0.0) <= 0.0, f"Forbidden hyper +exc in {r}"
+                        for k in ("GABA_A", "GABA_B_K"):
+                            assert r["u_values"].get(k, 0.0) >= 0.0, f"Forbidden hyper -inh in {r}"
+                    elif expected_profile == "hypo":
+                        for k in ("GABA_A", "GABA_B_K"):
+                            assert r["u_values"].get(k, 0.0) <= 0.0, f"Forbidden hypo +inh in {r}"
+                        for k in ("AMPA", "NMDA_2A", "NMDA_2B", "Ca_L_Channel"):
+                            assert r["u_values"].get(k, 0.0) >= 0.0, f"Forbidden hypo -exc in {r}"
+                if check_beat:
+                    assert ph["best_combo"]["improvement_verified"] > ph["random_control"]["improvement_verified"]
+                    assert ph["p_vs_random"] < 0.05
+                    assert ph["best_combo"]["cellgemma_coherence_pct"] >= 50.0
+
+            _assert_pharma(res_b, "hyper", check_beat=True)
+
             # Test Hypo-excitable (paired propofol_sed2) & Balanced (unpaired awake_rest) profiles
             res_hypo = _http_post_json(
                 f"{base_url}/api/analyze_eeg",
@@ -111,6 +139,7 @@ def run_self_test() -> int:
             assert any("10 Hz" in p["modality_en"] for p in sg_lo["protocols"])
             assert any("Anodal tDCS" in p["modality_en"] for p in sg_lo["protocols"])
             assert all("10." in p["reference"] for p in sg_lo["protocols"])
+            _assert_pharma(res_hypo, "hypo", check_beat=True)
 
             res_bal = _http_post_json(
                 f"{base_url}/api/analyze_eeg",
@@ -125,6 +154,8 @@ def run_self_test() -> int:
             )
             assert res_bal["spectral_profile"]["profile_key"] == "balanced"
             assert any("Sham" in p["modality_en"] for p in res_bal["experimental_stimulation_guide"]["protocols"])
+            _assert_pharma(res_bal, "balanced", check_beat=False)
+            assert res_bal["pharmacological_profile"]["is_already_balanced"] is True
 
             # Test uploaded .csv EEG analysis
             rng = np.random.default_rng(19)
@@ -179,6 +210,7 @@ def run_self_test() -> int:
                 },
             )
             bp_hypo_u = res_hypo_unp["hh_bridge_preset"]
+            _assert_pharma(res_hypo_unp, "hypo", check_beat=True)
             hh_hypo_u = _http_post_json(f"{base_url}/api/simulate_hh", {**bp_hypo_u, "eeg_ref_preset": bp_hypo_u})
             assert hh_hypo_u["homeostatic_metrics"]["alignment_pct"] < 82.0
             hh_hypo_u_rec = _http_post_json(
@@ -205,7 +237,7 @@ def run_self_test() -> int:
             exp_es = _http_post_json(f"{base_url}/api/export_report", {"lang": "es"})
             assert any(f["filename"].startswith("NCG_Net_Informe_") for f in exp_es["files"]), exp_es["files"]
             saved_kinds = {f["kind"] for f in exp_en["files"]}
-            assert {"CSV", "JSON", "PNG"}.issubset(saved_kinds)
+            assert {"CSV", "JSON", "PNG", "TOP10_CSV", "PHARMA_PNG"}.issubset(saved_kinds)
             assert "DOCX" in saved_kinds or "HTML" in saved_kinds
             for f in exp_en["files"] + exp_es["files"]:
                 assert Path(f["path"]).exists() and Path(f["path"]).stat().st_size > 100
