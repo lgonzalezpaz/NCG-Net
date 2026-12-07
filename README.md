@@ -2,11 +2,12 @@
 
 **Authors:** Ysaías J. Alvarado, Arlene Cardozo-Urdaneta, Carla Lossada, Ariana Delgado, Máximo Quintero, and Lenin González-Paz\* (CBM-IVIC, Maracaibo, Venezuela; `lgonzalezpaz@gmail.com`)
 
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io)
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://ncg-net.streamlit.app)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/lgonzalezpaz/NCG-Net/blob/main/NCG_Net_Explorer.ipynb)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24916112.svg)](https://doi.org/10.5281/zenodo.24916112)
 ![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
 
-> **1-Click Reviewer Launch Note:** Repository live at [github.com/lgonzalezpaz/NCG-Net](https://github.com/lgonzalezpaz/NCG-Net). Click the **Open in Colab** badge above to run `NCG_Net_Explorer.ipynb` directly in Google Colab, or deploy `streamlit_app.py` on [Streamlit Community Cloud](https://share.streamlit.io) (Repository: `lgonzalezpaz/NCG-Net`, Branch: `main`, Main file path: `streamlit_app.py`) for a live zero-install web URL.
+> **1-Click Reviewer Launch Note:** Repository live at [github.com/lgonzalezpaz/NCG-Net](https://github.com/lgonzalezpaz/NCG-Net) · Permanent Zenodo archive DOI: [`10.5281/zenodo.24916112`](https://doi.org/10.5281/zenodo.24916112). Click **Open in Streamlit** above (`https://ncg-net.streamlit.app`) for the live zero-install web dashboard or **Open in Colab** for `NCG_Net_Explorer.ipynb`.
 
 > **User Documentation:** Read the full **[English User & Reviewer Manual](docs/USER_MANUAL_EN.md)** for a complete walkthrough of the 3-layer engine, interpretation of every metric (`Delta_theta`, `alpha_MAP`, `g_post`, `1/f chi`, RMSE vs. NeuronAI), worked OpenNeuro `.edf` examples, and how to derive hypothetical modulations from real EEGs.
 
@@ -43,7 +44,7 @@ To let peer reviewers and researchers test **NCG-Net** interactively without any
 - `results/phase1_calibrated/` & `results/phase2_empirical/`: Audited Phase 1 calibrated baselines vs. empirical Phase 2 tables, OpenNeuro EEG benchmarks, and `audit_phase1_vs_phase2.csv`.
 - `figures/phase2_empirical/` & `figures/`: 300 DPI PNG + vector PDF Main Figures 1–5 and Extended Data Figures 1–2.
 - `tests/`: Automated biophysical, proxy whitelist, Bayesian EEG inversion, interactive tool, and Phase 2 artifact schema integrity tests.
-- `requirements.txt` & `environment.yml`: Lightweight cloud/interactive dependencies; `requirements-phase2-full.txt`: complete pinned Phase 2 research stack.
+- `requirements.txt`: Lightweight pure-wheel dependencies for Streamlit Community Cloud (`https://ncg-net.streamlit.app`), Google Colab, and interactive local UI tools; `environment-phase2.yml` & `requirements-phase2-full.txt`: complete Phase 2 Conda/pip research stack (`conda env create -f environment-phase2.yml`).
 - `docs/USER_MANUAL_EN.md`: Comprehensive English manual covering result interpretation, real EEG workflows, and worked examples.
 
 *(Note: The manuscript text is maintained outside the public code archive during peer review.)*

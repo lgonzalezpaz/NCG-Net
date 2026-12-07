@@ -3,6 +3,7 @@ message: "If you use NCG-Net in your research, please cite this software and the
 title: "NCG-Net: Multiscale prediction of neuronal physiology from single-cell perturbations"
 version: "1.1.0-phase2"
 date-released: "2026-12-06"
+doi: "10.5281/zenodo.24916112"
 license: Apache-2.0
 repository-code: "https://github.com/lgonzalezpaz/NCG-Net"
 url: "https://github.com/lgonzalezpaz/NCG-Net"
