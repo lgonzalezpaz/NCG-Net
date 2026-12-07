@@ -108,6 +108,7 @@ body {
 
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.kpi-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 12px; }
 
 .card {
   background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
@@ -209,3 +210,16 @@ details.glossary-box summary {
   cursor: pointer; list-style: none; user-select: none;
 }
 details.glossary-box summary:hover { background: #f8fafc; border-radius: 10px; }
+
+.stab-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 700; vertical-align: middle; margin-left: 6px;
+}
+.stab-badge.high { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); }
+.stab-badge.moderate { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }
+.stab-badge.uncertain { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+.stab-badge.none { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
+
+table.data-tbl td.wrap-cell {
+  white-space: normal; min-width: 175px; max-width: 265px; line-height: 1.38;
+}

@@ -223,6 +223,47 @@
           <table class="data-tbl" id="tbl-electrodes"></table>
         </div>
       </div>
+
+      <div class="card" id="card-pharma-top10" style="border-left:4px solid #1baf7a;">
+        <h2>
+          <span data-i18n="card_pharma_h">🧬 CellGemma-Guided Neuromodulation &amp; Top-10 Pharmacological Hypotheses (Research Only)</span>
+          <button id="btn-export-top10-csv" class="btn btn-secondary" data-i18n="btn_export_top10">⬇️ Export Top 10 (.CSV)</button>
+        </h2>
+        <div id="pharma-disclaimer" class="alert warn" style="margin-top:4px; margin-bottom:10px;">--</div>
+        <div id="pharma-balanced-alert" class="alert info" style="display:none; margin-top:0; margin-bottom:10px;">--</div>
+
+        <div class="kpi-grid-3" id="pharma-kpi-grid">
+          <div class="kpi-card" style="border-top-color:#eb6834;">
+            <div class="kpi-title" data-i18n="pharma_kpi_single">Best Single-Target (k=1)</div>
+            <div id="pharma-single-name" class="kpi-val" style="font-size:1.05rem;">--</div>
+            <div id="pharma-single-val" class="kpi-val" style="font-size:1.32rem;">--</div>
+            <div id="pharma-single-sub" class="kpi-sub">--</div>
+          </div>
+          <div class="kpi-card" style="border-top-color:#1baf7a;">
+            <div class="kpi-title" data-i18n="pharma_kpi_combo">Best Multi-Target Combination (k≤3)</div>
+            <div id="pharma-combo-name" class="kpi-val" style="font-size:1.05rem;">--</div>
+            <div id="pharma-combo-val" class="kpi-val" style="font-size:1.32rem;">--</div>
+            <div id="pharma-combo-sub" class="kpi-sub">--</div>
+          </div>
+          <div class="kpi-card" style="border-top-color:#64748b;">
+            <div class="kpi-title" data-i18n="pharma_kpi_rand">Matched Random Control</div>
+            <div id="pharma-rand-name" class="kpi-val" style="font-size:1.02rem;">--</div>
+            <div id="pharma-rand-val" class="kpi-val" style="font-size:1.32rem;">--</div>
+            <div id="pharma-rand-sub" class="kpi-sub">--</div>
+          </div>
+        </div>
+
+        <div id="pharma-combo-alert" class="alert info" style="margin-top:4px; margin-bottom:12px;">--</div>
+        <img id="img-pharma-fig" class="plot-img" alt="Top 10 Candidates and AI vs Matched Random Control">
+
+        <h3 style="margin-top:16px; margin-bottom:6px; font-size:0.96rem; color:#142841;" data-i18n="pharma_tbl_h">
+          📋 Top 10 Combinations, Manual Equivalents &amp; Pharmacological Hypotheses
+        </h3>
+        <div class="tbl-wrap" style="max-height:420px; overflow-y:auto;">
+          <table class="data-tbl" id="tbl-pharma-top10"></table>
+        </div>
+        <p id="pharma-cluster-note" class="muted" style="margin-top:8px; font-size:0.81rem;">--</p>
+      </div>
     </section>
 
     <!-- ==================== STEP 3 ==================== -->

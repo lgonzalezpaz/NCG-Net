@@ -67,6 +67,12 @@
       card_fig_h: "📊 Spectral Fit, Welch PSD & Inferred Synaptic Gains",
       card_tbl_h: "🧪 Post-Modulation Synaptic Gains by Receptor Family",
       card_elec_h: "🎯 Exploratory Candidate Target Electrodes (Scalp Hotspot Map)",
+      card_pharma_h: "🧬 CellGemma-Guided Neuromodulation & Top-10 Pharmacological Hypotheses (Research Only)",
+      btn_export_top10: "⬇️ Export Top 10 (.CSV)",
+      pharma_kpi_single: "Best Single-Target (k=1)",
+      pharma_kpi_combo: "Best Multi-Target Combination (k≤3)",
+      pharma_kpi_rand: "Matched Random Control",
+      pharma_tbl_h: "📋 Top 10 Combinations, Manual Equivalents & Pharmacological Hypotheses",
       hh_link_h: "🔗 Step 2 → Step 3 Mechanistic Link (EEG Gains → Single-Cell Excitability)",
       btn_hh_from_step2: "⬇️ Load Active EEG Profile",
       btn_hh_counter: "⚡ Test Counter-Modulation",
@@ -140,6 +146,12 @@
       card_fig_h: "📊 Diagnóstico Espectral, Ajuste Welch PSD y Ganancias Sinápticas",
       card_tbl_h: "🧪 Ganancias Sinápticas Inferidas por Familia de Receptor",
       card_elec_h: "🎯 Electrodos Candidatos para Modulación (Mapa Topográfico Exploratorio)",
+      card_pharma_h: "🧬 Perfil de Neuromodulación Farmacológica CellGemma y Top 10 Combinaciones (Solo Investigación)",
+      btn_export_top10: "⬇️ Exportar Top 10 (.CSV)",
+      pharma_kpi_single: "Mejor Diana Individual (k=1)",
+      pharma_kpi_combo: "Mejor Combinación Multi-Diana (k≤3)",
+      pharma_kpi_rand: "Control Aleatorio Emparejado",
+      pharma_tbl_h: "📋 Tabla Top 10 Combinaciones, Equivalentes Manuales e Hipótesis Farmacológicas",
       hh_link_h: "🔗 Puente Mecanístico Paso 2 → Paso 3 (Ganancias EEG → Excitabilidad Celular)",
       btn_hh_from_step2: "⬇️ Cargar Perfil EEG Activo",
       btn_hh_counter: "⚡ Probar Contra-Modulación",
@@ -248,6 +260,7 @@
       updateSampleMeta();
       if (state.lastAnalysis) {
         renderElectrodesTable(state.lastAnalysis.candidate_electrodes);
+        renderPharmacologicalPanel(state.lastAnalysis.pharmacological_profile, state.lastAnalysis.pharma_figure_png_b64);
         renderStimGuide(state.lastAnalysis.experimental_stimulation_guide);
       }
       updateHhLinkBanner();
@@ -398,6 +411,7 @@
     $("img-eeg-fig").src = "data:image/png;base64," + res.figure_png_b64;
     renderReceptorTable(res.receptor_rows);
     renderElectrodesTable(res.candidate_electrodes);
+    renderPharmacologicalPanel(res.pharmacological_profile, res.pharma_figure_png_b64);
     renderStimGuide(res.experimental_stimulation_guide);
     updateHhLinkBanner();
 
@@ -518,6 +532,156 @@
       <td style="font-size:0.78rem;">${p.reference}</td>
     </tr>`).join("");
     tbl.innerHTML = hdr + `<tbody>${body}</tbody>`;
+  }
+
+  function renderPharmacologicalPanel(ph, figB64) {
+    if (!ph || !Array.isArray(ph.top10)) return;
+    const isEs = state.lang === "es";
+
+    if ($("pharma-disclaimer")) {
+      $("pharma-disclaimer").textContent = isEs ? ph.disclaimer_es : ph.disclaimer_en;
+    }
+
+    const balEl = $("pharma-balanced-alert");
+    if (balEl) {
+      if (ph.is_already_balanced) {
+        balEl.style.display = "block";
+        balEl.textContent = isEs
+          ? "ℹ️ Perfil Balanceado detectado: el balance E/I basal ya se encuentra próximo al equilibrio normativo; los porcentajes reflejan sensibilidad biofísica exploratoria (no déficit corrector obligatorio)."
+          : "ℹ️ Balanced profile detected: baseline cortical E/I is already near normative equilibrium; percentages reflect exploratory biophysical sensitivity rather than an obligatory corrective deficit.";
+      } else {
+        balEl.style.display = "none";
+      }
+    }
+
+    const bs = ph.best_single || {};
+    const bc = ph.best_combo || {};
+    const rc = ph.random_control || {};
+
+    const mkStab = (item) => {
+      const k = item.stability_key || "uncertain";
+      const lbl = isEs ? (item.stability_es || "--") : (item.stability_en || "--");
+      return `<span class="stab-badge ${k}">${lbl}</span>`;
+    };
+
+    if ($("pharma-single-name")) {
+      $("pharma-single-name").textContent = bs.combination || "--";
+      $("pharma-single-val").innerHTML = `${Number(bs.improvement_verified || 0).toFixed(1)}% ${mkStab(bs)}`;
+      $("pharma-single-sub").textContent = isEs
+        ? `IC 95%: [${Number(bs.ci_lo || 0).toFixed(1)}, ${Number(bs.ci_hi || 0).toFixed(1)}]% · ${Number(bs.pct_streams_improved || 0).toFixed(0)}% >0 · CellGemma ${Number(bs.cellgemma_coherence_pct || 0).toFixed(0)}% · ${bs.manual_equivalent_es || ""}`
+        : `95% CI: [${Number(bs.ci_lo || 0).toFixed(1)}, ${Number(bs.ci_hi || 0).toFixed(1)}]% · ${Number(bs.pct_streams_improved || 0).toFixed(0)}% >0 · CellGemma ${Number(bs.cellgemma_coherence_pct || 0).toFixed(0)}% · ${bs.manual_equivalent_en || ""}`;
+    }
+
+    if ($("pharma-combo-name")) {
+      $("pharma-combo-name").textContent = bc.combination || "--";
+      $("pharma-combo-val").innerHTML = `${Number(bc.improvement_verified || 0).toFixed(1)}% ${mkStab(bc)}`;
+      $("pharma-combo-sub").textContent = isEs
+        ? `IC 95%: [${Number(bc.ci_lo || 0).toFixed(1)}, ${Number(bc.ci_hi || 0).toFixed(1)}]% · ${Number(bc.pct_streams_improved || 0).toFixed(0)}% >0 · CellGemma ${Number(bc.cellgemma_coherence_pct || 0).toFixed(0)}% · ${bc.manual_equivalent_es || ""}`
+        : `95% CI: [${Number(bc.ci_lo || 0).toFixed(1)}, ${Number(bc.ci_hi || 0).toFixed(1)}]% · ${Number(bc.pct_streams_improved || 0).toFixed(0)}% >0 · CellGemma ${Number(bc.cellgemma_coherence_pct || 0).toFixed(0)}% · ${bc.manual_equivalent_en || ""}`;
+    }
+
+    if ($("pharma-rand-name")) {
+      $("pharma-rand-name").textContent = isEs ? (rc.name_es || "--") : (rc.name_en || "--");
+      $("pharma-rand-val").textContent = `${Number(rc.improvement_verified || 0).toFixed(1)}%`;
+      const pStr = Number(ph.p_vs_random || 1) <= 0.004 ? "< 0.004" : `= ${Number(ph.p_vs_random).toFixed(3)}`;
+      $("pharma-rand-sub").textContent = isEs
+        ? `IC 95%: [${Number(rc.ci_lo || 0).toFixed(1)}, ${Number(rc.ci_hi || 0).toFixed(1)}]% · ${Number(rc.pct_streams_improved || 0).toFixed(0)}% >0 · p ${pStr} vs. Mejor Combo (${Number(ph.gain_vs_random_pct || 0) >= 0 ? "+" : ""}${Number(ph.gain_vs_random_pct || 0).toFixed(1)}%)`
+        : `95% CI: [${Number(rc.ci_lo || 0).toFixed(1)}, ${Number(rc.ci_hi || 0).toFixed(1)}]% · ${Number(rc.pct_streams_improved || 0).toFixed(0)}% >0 · p ${pStr} vs. Best Combo (${Number(ph.gain_vs_random_pct || 0) >= 0 ? "+" : ""}${Number(ph.gain_vs_random_pct || 0).toFixed(1)}%)`;
+    }
+
+    const al = $("pharma-combo-alert");
+    if (al) {
+      if (ph.combo_beats_single) {
+        al.className = "alert ok";
+        al.textContent = isEs
+          ? `✅ Sinergia Multi-Diana Confirmada (entre ${ph.n_combinations_evaluated} combinaciones): ${bc.combination} supera a la Mejor Diana Individual (${bs.combination}) por ${(Number(bc.improvement_verified) - Number(bs.improvement_verified)).toFixed(1)}% (> suelo de ruido ±${Number(ph.noise_floor_pct || 0).toFixed(1)}%), con coherencia CellGemma E4B = ${bc.cellgemma_coherence_pct}% (${bc.closest_cellgemma_signature}).`
+          : `✅ Verified Multi-Target Synergy (across ${ph.n_combinations_evaluated} evaluated supports): ${bc.combination} outperforms Best Single-Target (${bs.combination}) by ${(Number(bc.improvement_verified) - Number(bs.improvement_verified)).toFixed(1)}% (above ±${Number(ph.noise_floor_pct || 0).toFixed(1)}% noise floor), with ${bc.cellgemma_coherence_pct}% CellGemma E4B coherence (${bc.closest_cellgemma_signature}).`;
+      } else {
+        al.className = "alert info";
+        al.textContent = isEs
+          ? `ℹ️ Diana Individual Comparable (control anti-sobreajuste): la Mejor Combinación (${bc.combination}) no supera de forma robusta por encima del suelo de ruido (±${Number(ph.noise_floor_pct || 0).toFixed(1)}%) a la diana individual ${bs.combination}. Prioriza soluciones simples (k=1–2).`
+          : `ℹ️ Single-Target Comparable (overfitting guard): Best Combo (${bc.combination}) does not robustly exceed Single-Target (${bs.combination}) beyond the ±${Number(ph.noise_floor_pct || 0).toFixed(1)}% noise floor; parsimonious k=1–2 hypotheses remain competitive.`;
+      }
+    }
+
+    if (figB64 && $("img-pharma-fig")) {
+      $("img-pharma-fig").src = "data:image/png;base64," + figB64;
+    }
+
+    const tbl = $("tbl-pharma-top10");
+    if (tbl) {
+      const hdr = `<thead><tr>
+        <th>#</th>
+        <th>${isEs ? "Combinación" : "Combination"}</th>
+        <th>${isEs ? "Modelo %" : "Model %"}</th>
+        <th>${isEs ? "Verificada CRN %" : "Verified CRN %"}</th>
+        <th>${isEs ? "IC 95% (Bootstrap)" : "95% CI (Bootstrap)"}</th>
+        <th>${isEs ? "Coherencia CellGemma" : "CellGemma Coherence"}</th>
+        <th>${isEs ? "Firma Empírica Cercana" : "Closest CellGemma Signature"}</th>
+        <th>${isEs ? "Estabilidad" : "Stability"}</th>
+        <th>${isEs ? "Equivalente Manual" : "Manual Equivalent"}</th>
+        <th>${isEs ? "Hipótesis Farmacológica (Solo Inv.)" : "Pharmacological Hypothesis (Research Only)"}</th>
+      </tr></thead>`;
+      const body = ph.top10.map((r) => `<tr>
+        <td><b>#${r.rank}</b></td>
+        <td><b>${r.combination}</b><br><span class="muted" style="font-size:0.73rem;">${r.target_genes}</span></td>
+        <td>${Number(r.improvement_model).toFixed(1)}%</td>
+        <td><b>${Number(r.improvement_verified).toFixed(1)}%</b></td>
+        <td>[${Number(r.ci_lo).toFixed(1)}, ${Number(r.ci_hi).toFixed(1)}]%<br><span class="muted" style="font-size:0.73rem;">${Number(r.pct_streams_improved).toFixed(0)}% >0</span></td>
+        <td><b>${Number(r.cellgemma_coherence_pct).toFixed(1)}%</b></td>
+        <td class="wrap-cell">${r.closest_cellgemma_signature}</td>
+        <td>${mkStab(r)}</td>
+        <td class="wrap-cell">${isEs ? r.manual_equivalent_es : r.manual_equivalent_en}</td>
+        <td class="wrap-cell"><b>${isEs ? r.hypothesis_es : r.hypothesis_en}</b><br><span class="muted" style="font-size:0.74rem;">${isEs ? r.interpretation_es : r.interpretation_en}</span></td>
+      </tr>`).join("");
+      tbl.innerHTML = hdr + `<tbody>${body}</tbody>`;
+    }
+
+    if ($("pharma-cluster-note")) {
+      $("pharma-cluster-note").textContent = isEs
+        ? "Nota operativa (protocolo NeuronAI + CellGemma): cuando varias candidatas del Top-5 difieren en menos de 1–2% y sus IC 95% se solapan, interprétalas como un clúster de hipótesis biológicas equivalentes priorizando aquellas con mayor Coherencia CellGemma."
+        : "Operational note (NeuronAI + CellGemma protocol): when Top-5 candidates differ by less than 1–2% with overlapping 95% CIs, interpret them as an equivalent cluster of biological hypotheses and prioritize those with higher CellGemma coherence.";
+    }
+  }
+
+  function exportTop10Csv() {
+    const res = state.lastAnalysis;
+    const isEs = state.lang === "es";
+    if (!res || !res.pharmacological_profile || !Array.isArray(res.pharmacological_profile.top10)) {
+      showError(isEs ? "Ejecuta primero un análisis EEG." : "Run an EEG analysis first.");
+      return;
+    }
+    const rows = res.pharmacological_profile.top10;
+    const cols = isEs
+      ? ["Ranking", "Combinacion", "Genes_Diana", "Modelo_Pct", "Verificada_CRN_Pct", "IC95_Inf", "IC95_Sup", "Streams_GT0_Pct", "Coherencia_CellGemma_Pct", "Firma_CellGemma_Cercana", "Estabilidad", "Equivalente_Manual", "Hipotesis_Farmacologica"]
+      : ["Rank", "Combination", "Target_Genes", "Model_Pct", "Verified_CRN_Pct", "CI95_Lo", "CI95_Hi", "Streams_GT0_Pct", "CellGemma_Coherence_Pct", "Closest_CellGemma_Signature", "Stability", "Manual_Equivalent", "Pharmacological_Hypothesis"];
+    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = [cols.map(esc).join(",")];
+    rows.forEach((r) => {
+      lines.push([
+        r.rank,
+        r.combination,
+        r.target_genes,
+        r.improvement_model,
+        r.improvement_verified,
+        r.ci_lo,
+        r.ci_hi,
+        r.pct_streams_improved,
+        r.cellgemma_coherence_pct,
+        r.closest_cellgemma_signature,
+        isEs ? r.stability_es : r.stability_en,
+        isEs ? r.manual_equivalent_es : r.manual_equivalent_en,
+        isEs ? r.hypothesis_es : r.hypothesis_en,
+      ].map(esc).join(","));
+    });
+    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `NCG_Net_Top10_Pharma_${String(res.target_file || "EEG").replace(/[^A-Za-z0-9_.-]+/g, "_")}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   }
 
   function renderHhGlossary() {
@@ -788,6 +952,7 @@
     if ($("btn-hh-from-step2")) $("btn-hh-from-step2").addEventListener("click", () => applyHhFromStep2("eeg"));
     if ($("btn-hh-counter")) $("btn-hh-counter").addEventListener("click", () => applyHhFromStep2("counter"));
     if ($("btn-hh-reset")) $("btn-hh-reset").addEventListener("click", () => applyHhFromStep2("basal"));
+    if ($("btn-export-top10-csv")) $("btn-export-top10-csv").addEventListener("click", exportTop10Csv);
     $("btn-go-step5-top").addEventListener("click", () => goStep(5));
 
     $("btn-browse-pc").addEventListener("click", async () => {
